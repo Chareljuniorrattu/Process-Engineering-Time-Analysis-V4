@@ -1,0 +1,1639 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Process Engineering - Smart Assembly Layout</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  
+  <style>
+    * { box-sizing: border-box; font-family: Arial, sans-serif; user-select: none; }
+    body { margin: 0; padding: 60px 20px; background: #e0e7ff; color: #1e293b; }
+
+    .marquee-container {
+      position: fixed; left: 0; width: 100vw;
+      background: linear-gradient(90deg, #1e3a8a, #0f172a);
+      color: #f59e0b; font-weight: bold; font-size: 14px;
+      letter-spacing: 2px; padding: 12px 0; overflow: hidden;
+      white-space: nowrap; box-shadow: 0 4px 15px rgba(0,0,0,0.2); z-index: 9999;
+    }
+    .marquee-top { top: 0; border-bottom: 2px solid #f59e0b; }
+    .marquee-bottom { bottom: 0; border-top: 2px solid #f59e0b; }
+    .track-left { display: inline-block; padding-left: 100%; animation: marqueeLeft 25s linear infinite; }
+    .track-right { display: inline-block; padding-right: 100%; animation: marqueeRight 25s linear infinite; }
+    @keyframes marqueeLeft { 0% { transform: translate3d(0,0,0); } 100% { transform: translate3d(-100%,0,0); } }
+    @keyframes marqueeRight { 0% { transform: translate3d(-100%,0,0); } 100% { transform: translate3d(0,0,0); } }
+
+    h1 { text-align: center; color: #1e3a8a; margin-bottom: 25px; font-weight: 800; margin-top: 20px; }
+    .container { max-width: 1200px; margin: auto; }
+    .card { background: #ffffff; padding: 24px; border-radius: 14px; box-shadow: 0 4px 14px rgba(30,58,138,0.15); margin-bottom: 20px; }
+    h2 { color: #1e3a8a; margin-top: 0; margin-bottom: 15px; }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; margin-bottom: 15px; }
+    label { font-size: 13px; font-weight: bold; display: block; margin-bottom: 5px; color: #3b82f6; }
+    input, select { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #bfdbfe; background-color: #ffffff; color: #1e293b; transition: 0.2s; }
+    input:focus, select:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,0.2); }
+    button { padding: 12px 18px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; transition: 0.2s; }
+    .btn-add { background: #2563eb; color: white; }
+    .btn-add:hover { background: #1d4ed8; }
+    .btn-export { background: #059669; color: white; }
+    .btn-export:hover { background: #047857; }
+
+    .table-container { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; margin-top: 15px; background: white; }
+    table th, table td { border: 1px solid #cbd5e1; padding: 12px 10px; text-align: center; }
+    table th { background: #1e3a8a; color: white; }
+    table tbody tr:nth-child(even) { background-color: #f8fafc; }
+    .bottleneck { background: #fee2e2 !important; color: #b91c1c; font-weight: bold; }
+
+    /* =========================================
+       LAYOUT EDITOR
+       ========================================= */
+    .layout-editor-area {
+      position: relative; width: 100%; height: 550px;
+      background-color: #f1f5f9;
+      background-image: 
+        linear-gradient(#e2e8f0 1px, transparent 1px),
+        linear-gradient(90deg, #e2e8f0 1px, transparent 1px);
+      background-size: 20px 20px;
+      border: 2px solid #94a3b8; border-radius: 12px;
+      overflow: auto; margin-bottom: 15px; cursor: default;
+      position: relative;
+    }
+    #layoutContentWrapper {
+      position: relative; min-width: 100%; min-height: 100%;
+    }
+    .empty-hint {
+      position: absolute; top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center; color: #94a3b8; pointer-events: none;
+      font-size: 14px;
+    }
+
+    /* OBJECT DASAR */
+    .layout-object {
+      position: absolute;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+      cursor: grab; z-index: 10;
+      transition: box-shadow 0.15s;
+      font-weight: 900; text-align: center;
+      border: 2px solid transparent;
+      border-radius: 6px;
+      padding: 4px;
+      line-height: 1.15;
+      overflow: hidden;
+    }
+    .layout-object:active { cursor: grabbing; }
+    .layout-object.selected { box-shadow: 0 0 0 3px #2563eb, 0 8px 20px rgba(0,0,0,0.3); z-index: 15; }
+    .layout-object.edit-mode { box-shadow: 0 0 0 3px #10b981, 0 8px 20px rgba(0,0,0,0.3); z-index: 16; }
+
+    /* Label di dalam object */
+    .obj-inner {
+      width: 100%; height: 100%;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      pointer-events: none;
+      overflow: hidden;
+      padding: 2px;
+      border-radius: inherit;
+    }
+    .obj-icon-svg {
+      width: 45%; height: 45%;
+      display: block; margin-bottom: 2px;
+      pointer-events: none; flex-shrink: 1;
+    }
+    .obj-label {
+      font-size: 10px; font-weight: 900;
+      white-space: nowrap; overflow: hidden;
+      text-overflow: ellipsis; max-width: 100%;
+      pointer-events: none;
+      line-height: 1.1;
+    }
+    .obj-sub {
+      font-size: 8px; font-weight: 700;
+      color: inherit; opacity: 0.75;
+      white-space: nowrap; overflow: hidden;
+      text-overflow: ellipsis; max-width: 100%;
+      pointer-events: none;
+      line-height: 1.1;
+    }
+
+    /* Warna per tipe */
+    .obj-meja { background: #fff7ed; border: 2px solid #f59e0b; color: #b45309; border-radius: 6px; }
+    .obj-op { background: #fef3c7; border: 2px solid #f59e0b; color: #92400e; border-radius: 50%; }
+    .obj-qc { background: #fee2e2; border: 2px solid #ef4444; color: #991b1b; border-radius: 50%; }
+    .obj-chute { background: #f1f5f9; border: 2px dashed #64748b; color: #334155; border-radius: 6px; }
+    .obj-palet { background: #ffedd5; border: 2px solid #d97706; color: #78350f; border-radius: 6px; }
+    .obj-conveyor {
+      background: repeating-linear-gradient(90deg, #475569, #475569 20px, #64748b 20px, #64748b 40px);
+      background-size: 200% 100%;
+      border-top: 3px solid #334155;
+      border-bottom: 3px solid #334155;
+      border-left: 2px solid #334155;
+      border-right: 2px solid #334155;
+      color: #ffffff;
+      border-radius: 4px;
+    }
+    .obj-conveyor.animating { animation: moveConveyor 2s linear infinite; }
+/* Durasi aktual di-override via inline style dari JS (item.speed) */
+    .obj-conveyor.animating .conveyor-belt-label {
+      background: rgba(0,0,0,0.6); padding: 2px 8px; border-radius: 4px;
+      font-size: 10px; font-weight: bold; white-space: nowrap;
+    }
+    @keyframes moveConveyor {
+      0% { background-position: 100% 0; }
+      100% { background-position: 0% 0; }
+    }
+
+    /* Resize handle */
+    .resize-handle {
+      position: absolute; width: 18px; height: 18px;
+      background: #10b981; border: 2px solid white;
+      border-radius: 50%; bottom: -9px; right: -9px;
+      cursor: nwse-resize; z-index: 30;
+      display: none;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+      touch-action: none;
+    }
+    .layout-object.edit-mode .resize-handle { display: block; }
+
+    /* Toolbar */
+    .layout-controls {
+      display: flex; flex-wrap: wrap; gap: 12px;
+      justify-content: space-between; align-items: center;
+      margin-bottom: 12px;
+      background: #f8fafc; padding: 15px;
+      border-radius: 8px; border: 1px solid #e2e8f0;
+    }
+    .control-group { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .btn-spawn-meja { background: #f59e0b; color: white; }
+    .btn-spawn-meja:hover { background: #d97706; }
+    .btn-spawn-chute { background: #64748b; color: white; }
+    .btn-spawn-chute:hover { background: #475569; }
+    .btn-spawn-palet { background: #d97706; color: white; }
+    .btn-spawn-palet:hover { background: #b45309; }
+    .btn-spawn-conveyor { background: #1e293b; color: white; }
+    .btn-spawn-conveyor:hover { background: #0f172a; }
+    .btn-download-img { background: #8b5cf6; color: white; }
+    .btn-download-img:hover { background: #7c3aed; }
+    .btn-reset-layout { background: #ef4444; color: white; font-size: 12px; padding: 8px 12px; }
+
+    /* POPUP SETTING */
+    #settingPopup {
+      position: fixed; z-index: 100000;
+      background: white; border-radius: 14px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.35);
+      border: 2px solid #1e3a8a;
+      padding: 0; width: 280px;
+      display: none; flex-direction: column;
+      overflow: hidden;
+    }
+    #settingPopup.show { display: flex; }
+    .pop-header {
+      background: linear-gradient(135deg, #1e3a8a, #2563eb);
+      color: white; padding: 12px 14px;
+      display: flex; justify-content: space-between; align-items: center;
+      cursor: grab; font-weight: 700; font-size: 13px;
+    }
+    .pop-header:active { cursor: grabbing; }
+    .pop-header .pop-close {
+      background: rgba(255,255,255,0.2); border: none;
+      width: 24px; height: 24px; border-radius: 50%;
+      color: white; font-size: 14px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      padding: 0;
+    }
+    .pop-header .pop-close:hover { background: rgba(255,255,255,0.35); }
+    .pop-body { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+    .pop-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .pop-row label { color: #334155; font-size: 12px; font-weight: 600; margin: 0; flex: 1; }
+    .pop-row input[type="number"], .pop-row input[type="text"] {
+      width: 90px; padding: 6px 8px; font-size: 12px;
+      border: 1px solid #cbd5e1; border-radius: 6px;
+    }
+    .pop-row input[type="checkbox"] { width: 20px; height: 20px; cursor: pointer; }
+    .pop-info { font-size: 11px; color: #64748b; background: #f1f5f9; padding: 6px 8px; border-radius: 6px; text-align: center; }
+    .pop-actions { display: flex; gap: 6px; padding: 0 14px 14px 14px; }
+    .pop-actions button { flex: 1; padding: 8px 10px; font-size: 12px; }
+    .pop-btn-rotate { background: #3b82f6; color: white; }
+    .pop-btn-rotate:hover { background: #2563eb; }
+    .pop-btn-delete { background: #ef4444; color: white; }
+    .pop-btn-delete:hover { background: #dc2626; }
+    .pop-btn-close { background: #e2e8f0; color: #334155; }
+    .pop-btn-close:hover { background: #cbd5e1; }
+
+    /* Dashboard */
+    .pe-dashboard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; margin-top: 25px; margin-bottom: 15px; }
+    .pe-metric-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px; border-top: 4px solid #3b82f6; }
+    .pe-metric-card.card-danger { border-top-color: #ef4444; }
+    .pe-metric-card.card-success { border-top-color: #10b981; }
+    .pe-card-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: #64748b; font-weight: bold; margin-bottom: 6px; }
+    .pe-card-value { font-size: 22px; font-weight: bold; color: #0f172a; }
+    .pe-card-desc { font-size: 12px; color: #64748b; margin-top: 4px; }
+    .pe-insight-box { background: #fffbec; border-left: 5px solid #d97706; border-radius: 0 10px 10px 0; padding: 16px; margin-top: 15px; margin-bottom: 25px; }
+    .pe-insight-box h4 { margin: 0 0 6px 0; color: #78350f; font-size: 14px; }
+    .pe-insight-box p { margin: 0; font-size: 13px; line-height: 1.5; color: #334155; }
+
+    /* Chart */
+    .chart-card { background: #ffffff; padding: 24px; border-radius: 14px; box-shadow: 0 4px 14px rgba(30,58,138,0.15); margin-top: 25px; margin-bottom: 25px; }
+    .chart-title-area { text-align: center; color: #4472c4; font-size: 20px; font-weight: bold; letter-spacing: 1px; margin-bottom: 20px; text-transform: uppercase; }
+    .custom-chart-wrapper { display: flex; align-items: flex-end; justify-content: flex-start; gap: 30px; height: 280px; border-bottom: 2px solid #cbd5e1; border-left: 2px solid #cbd5e1; padding: 20px 15px 0 15px; margin-top: 10px; overflow-x: auto; }
+    .bar-group { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; width: 50px; height: 100%; }
+    .bar-text-value { font-size: 12px; font-weight: bold; margin-bottom: 6px; color: #2c3e50; white-space: nowrap; }
+    .bar-rect { width: 100%; background-color: #4472c4; border-radius: 4px 4px 0 0; min-height: 2px; transition: height 0.4s ease-out; }
+    .bar-rect.highlight-red { background-color: #ef4444; }
+    .bar-label-node { font-size: 13px; font-weight: bold; margin-top: 8px; color: #555555; }
+
+    /* Summary */
+    .summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; margin-top: 20px; }
+    .summary-box { background: #ffffff; padding: 18px; border-radius: 12px; box-shadow: 0 4px 10px rgba(30,58,138,0.1); border-left: 5px solid #2563eb; }
+    .summary-box h3 { margin: 0 0 10px; color: #1e293b; font-size: 14px; }
+    .summary-box p { font-size: 24px; font-weight: bold; margin: 0; color: #1e3a8a; }
+
+    .footer-btn { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+    .btn-edit { background: #e2e8f0; color: #334155; padding: 6px 12px; font-size: 13px; }
+    .btn-edit:hover { background: #cbd5e1; }
+    .badge-op { background: #dbeafe; color: #1e40af; padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: bold; }
+    .badge-qc { background: #fee2e2; color: #991b1b; padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: bold; }
+
+    /* =======================================================
+       FLOATING WIDGET
+       ======================================================= */
+    #floatingWidget {
+      position: fixed; width: 380px; min-width: 300px; max-width: 94vw;
+      max-height: 85vh;
+      background: rgba(255,255,255,0.97);
+      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      border-radius: 28px; box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+      border: 1px solid rgba(255,255,255,0.2);
+      z-index: 99999; padding: 16px; overflow: hidden;
+      display: flex; flex-direction: column;
+      top: 50%; left: 50%; transform: translate(-50%,-50%);
+      touch-action: none;
+    }
+    #floatingWidget.dragging { box-shadow: 0 30px 80px rgba(0,0,0,0.4); transition: none; cursor: grabbing; }
+    .fw-header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; border-bottom: 1px solid rgba(0,0,0,0.06); margin-bottom: 12px; cursor: grab; flex-shrink: 0; }
+    .fw-header:active { cursor: grabbing; }
+    .fw-title { font-size: 14px; font-weight: 700; color: #0f172a; display: flex; align-items: center; gap: 8px; }
+    .fw-title .fw-badge { background: linear-gradient(135deg,#1e3a8a,#2563eb); color: white; padding: 2px 10px; border-radius: 20px; font-size: 9px; font-weight: 600; }
+    .fw-controls { display: flex; gap: 4px; align-items: center; }
+    .fw-controls button { background: none; border: none; width: 28px; height: 28px; border-radius: 50%; font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #64748b; transition: 0.2s; padding: 0; }
+    .fw-controls button:hover { background: #f1f5f9; color: #1e293b; }
+    .fw-controls .fw-close:hover { background: #fee2e2; color: #ef4444; }
+    .fw-content { flex: 1; overflow-y: auto; overflow-x: hidden; }
+    .fw-resize-handle { position: absolute; bottom: 6px; right: 6px; width: 20px; height: 20px; cursor: nwse-resize; display: flex; align-items: center; justify-content: center; color: #94a3b8; font-size: 16px; opacity: 0.4; }
+    .fw-resize-handle:hover { opacity: 1; color: #1e3a8a; }
+    .fw-menu-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 4px 0; }
+    .fw-menu-item { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 4px; border-radius: 14px; background: transparent; border: none; cursor: pointer; transition: all 0.2s ease; color: #1e293b; font-family: inherit; }
+    .fw-menu-item:hover { background: rgba(37,99,235,0.08); transform: translateY(-2px); }
+    .fw-menu-item:active { transform: scale(0.92); }
+    .fw-menu-icon { width: 48px; height: 48px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 24px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+    .fw-menu-label { font-size: 10px; font-weight: 600; color: #334155; text-align: center; }
+    .icon-clock { background: linear-gradient(135deg,#3b82f6,#1d4ed8); color: white; }
+    .icon-stopwatch { background: linear-gradient(135deg,#f59e0b,#d97706); color: white; }
+    .icon-calculator { background: linear-gradient(135deg,#8b5cf6,#7c3aed); color: white; }
+    .icon-camera { background: linear-gradient(135deg,#10b981,#059669); color: white; }
+    .icon-youtube { background: linear-gradient(135deg,#ff0000,#cc0000); color: white; }
+    .icon-export { background: linear-gradient(135deg,#f97316,#ea580c); color: white; }
+    .icon-reset { background: linear-gradient(135deg,#64748b,#475569); color: white; }
+    .icon-ai { background: linear-gradient(135deg,#ec4899,#db2777); color: white; }
+    .icon-refresh { background: linear-gradient(135deg,#14b8a6,#0d9488); color: white; }
+    .fw-widget-view { display: none; flex-direction: column; gap: 12px; }
+    .fw-widget-view.active { display: flex; }
+    .fw-widget-back { display: flex; align-items: center; gap: 8px; background: none; border: none; color: #3b82f6; font-weight: 600; font-size: 13px; cursor: pointer; padding: 4px 0; width: fit-content; }
+    .fw-widget-back:hover { color: #1d4ed8; transform: translateX(-3px); }
+    .fw-widget-title { font-size: 16px; font-weight: 700; color: #0f172a; text-align: center; margin-bottom: 4px; }
+    .fw-youtube-container { position: relative; width: 100%; padding-bottom: 56.25%; height: 0; overflow: hidden; border-radius: 12px; background: #000; }
+    .fw-youtube-container iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none; border-radius: 12px; }
+    .fw-youtube-input { display: flex; gap: 8px; margin-top: 10px; }
+    .fw-youtube-input input { flex: 1; padding: 8px 12px; border-radius: 10px; border: 1px solid #e2e8f0; font-size: 13px; background: #f8fafc; }
+    .fw-youtube-input button { padding: 8px 16px; background: #ff0000; color: white; border: none; border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 13px; }
+    .fw-clock { display: flex; justify-content: center; align-items: center; padding: 16px 0; }
+    .fw-clock-circle { width: 150px; height: 150px; border-radius: 50%; border: 5px solid #38bdf8; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle, #1e293b, #020617); box-shadow: 0 0 20px rgba(56,189,248,0.3); }
+    #fwDigitalClock { color: #ffffff; font-size: 26px; font-weight: 900; font-family: 'Courier New', monospace; letter-spacing: 2px; }
+    .fw-sw-display { background: #020617; border-radius: 16px; padding: 18px; margin-bottom: 12px; border: 2px solid #334155; text-align: center; }
+    #fwStopwatchMain { color: #ffffff; font-size: 30px; font-weight: 900; font-family: 'Courier New', monospace; }
+    #fwStopwatchMs { color: #f97316; font-size: 20px; font-weight: bold; }
+    .fw-sw-buttons { display: flex; gap: 6px; width: 100%; }
+    .fw-sw-buttons button { flex: 1; border: none; border-radius: 8px; padding: 10px 4px; color: white; font-weight: 700; cursor: pointer; font-size: 12px; }
+    .fw-sw-start { background: #10b981; }
+    .fw-sw-stop { background: #f59e0b; }
+    .fw-sw-reset { background: #ef4444; }
+    .fw-sw-lap { background: #3b82f6; }
+    .fw-lap-container { margin-top: 12px; background: #020617; border-radius: 14px; padding: 12px; border: 1px solid #334155; max-height: 100px; overflow-y: auto; }
+    .fw-lap-item { display: flex; justify-content: space-between; padding: 6px 12px; margin-bottom: 4px; border-radius: 10px; background: #1e293b; color: #ffffff; font-family: 'Courier New', monospace; font-size: 12px; }
+    .fw-lap-item span:first-child { color: #38bdf8; font-weight: bold; }
+    .fw-calc-display input { width: 100%; height: 54px; border: none; border-radius: 14px; background: #020617; color: #ffffff; font-size: 26px; font-weight: 900; text-align: right; padding: 12px 16px; margin-bottom: 12px; }
+    .fw-calc-buttons { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .fw-calc-buttons button { height: 44px; border: none; border-radius: 12px; background: #1e293b; color: #ffffff; font-size: 18px; font-weight: 900; cursor: pointer; }
+    .fw-calc-buttons button:hover { background: #2563eb; }
+    .fw-calc-equal { background: #7c3aed !important; }
+    .fw-camera { display: flex; flex-direction: column; align-items: center; }
+    #fwCameraPreview { width: 100%; max-height: 180px; border-radius: 16px; background: #000; border: 2px solid #1e3a8a; object-fit: cover; }
+    .fw-cam-buttons { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; margin-top: 10px; }
+    .fw-cam-btn { border: none; border-radius: 10px; padding: 6px 12px; color: white; font-weight: 700; cursor: pointer; font-size: 10px; }
+    .fw-cam-open { background: #2563eb; }
+    .fw-cam-switch { background: #7c3aed; }
+    .fw-cam-photo { background: #10b981; }
+    .fw-cam-record { background: #ef4444; }
+    .fw-cam-stop { background: #f59e0b; }
+    #fwRecordTimer { font-family: 'Courier New', monospace; font-size: 14px; font-weight: bold; color: #ef4444; margin-top: 6px; display: none; }
+    .fw-blink { animation: blinker 1s linear infinite; }
+    @keyframes blinker { 50% { opacity: 0; } }
+    #fwToggleBtn { position: fixed; bottom: 30px; right: 30px; width: 60px; height: 60px; border-radius: 50%; background: linear-gradient(135deg,#1e3a8a,#2563eb); color: white; border: none; box-shadow: 0 8px 32px rgba(30,58,138,0.5); font-size: 28px; cursor: pointer; z-index: 99998; display: flex; align-items: center; justify-content: center; }
+    #fwToggleBtn.active { background: linear-gradient(135deg,#dc2626,#ef4444); transform: rotate(90deg); }
+    .original-widgets { display: none !important; }
+  </style>
+  <link rel="manifest" id="pwaManifest">
+</head>
+<body>
+
+  <div class="marquee-container marquee-top">
+    <div class="track-left">WEB DEVELOPER CHAREL JUNIOR RATTU &nbsp;&nbsp;&bull;&nbsp;&nbsp; PROCESS ENGINEERING TIME ANALYSIS SYSTEM &nbsp;&nbsp;&bull;&nbsp;&nbsp;</div>
+  </div>
+
+  <div class="container">
+    <h1>PROCESS ENGINEERING - TIME ANALYSIS</h1>
+
+    <div class="card">
+      <h2>Process Time Input</h2>
+      <div class="grid">
+        <div>
+          <label>Name Type</label>
+          <input type="text" id="typeName" placeholder="Contoh: TYPE A" />
+        </div>
+        <div>
+          <label>Job Title</label>
+          <input type="text" id="task" placeholder="Contoh: Pasang Baut" />
+        </div>
+        <div>
+          <label>Station Type</label>
+          <select id="stationType">
+            <option value="OP">Operator (Assembly)</option>
+            <option value="QC">Quality Control (Inspection)</option>
+          </select>
+        </div>
+        <div><label>Time Step 1 (s)</label><input type="number" id="s1" step="0.01" /></div>
+        <div><label>Time Step 2 (s)</label><input type="number" id="s2" step="0.01" /></div>
+        <div><label>Time Step 3 (s)</label><input type="number" id="s3" step="0.01" /></div>
+        <div><label>Time Step 4 (s)</label><input type="number" id="s4" step="0.01" /></div>
+        <div><label>Time Step 5 (s)</label><input type="number" id="s5" step="0.01" /></div>
+        <div><label>Hour / Day</label><input type="number" id="workHour" value="7" /></div>
+        <div><label>ManPower</label><input type="number" id="operator" value="1" /></div>
+      </div>
+      <input type="hidden" id="editIndex" value="-1" />
+      <button class="btn-add" id="btnSubmit" onclick="addData()">+ Tambah Data</button>
+    </div>
+
+    <div class="card">
+      <h2>Time Study Analysis</h2>
+      <div class="table-container">
+        <table id="dataTable">
+          <thead>
+            <tr>
+              <th>Station</th><th>Type</th><th>Job Title</th><th>Role</th>
+              <th>ManPower</th><th>X1</th><th>X2</th><th>X3</th><th>X4</th><th>X5</th>
+              <th>Average</th><th>Maximum</th><th>Minimum</th>
+              <th>Output / Hour</th><th>Output / Day</th><th>Status</th><th>Action</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div style="margin-top: 40px;">
+        <h3 style="color: #1e3a8a; margin-bottom: 15px;">🏭 Interactive Assembly Layout</h3>
+        
+        <div class="layout-controls">
+          <div class="control-group">
+            <button class="btn-spawn-meja" onclick="spawnObject('meja')">+ Meja</button>
+            <button class="btn-spawn-chute" onclick="spawnObject('chute')">+ Chute</button>
+            <button class="btn-spawn-palet" onclick="spawnObject('palet')">+ Palet</button>
+            <button class="btn-spawn-conveyor" onclick="spawnObject('conveyor')">+ Conveyor</button>
+          </div>
+          <div class="control-group">
+            <button class="btn-download-img" onclick="downloadLayoutImage()">📷 Download JPEG</button>
+            <button class="btn-reset-layout" onclick="resetLayoutPositions()">Reset Layout</button>
+          </div>
+        </div>
+
+        <div class="layout-editor-area" id="layoutCanvas">
+          <div id="layoutContentWrapper">
+            <div class="empty-hint" id="emptyHint">
+              Layout kosong.<br>
+              Klik <b>+ Meja</b>, <b>+ Chute</b>, <b>+ Palet</b>, atau <b>+ Conveyor</b> untuk menambah object.<br>
+              <br>
+              <b>Cara edit:</b> Double-click object untuk resize. Klik sekali untuk buka setting popup.
+            </div>
+          </div>
+        </div>
+        <div style="text-align:center; font-size:12px; color:#64748b; margin-top:5px;">
+          <b>Tips:</b> Double-click untuk resize · Klik sekali untuk setting · Drag untuk pindah · OP/QC otomatis dari tabel PE
+        </div>
+      </div>
+
+      <h3 style="color: #1e3a8a; margin-top: 35px; margin-bottom: 5px;">📊 Production Line Dashboard</h3>
+      <div class="pe-dashboard-grid">
+        <div class="pe-metric-card" id="peEffCard">
+          <div class="pe-card-title">Line Efficiency Status</div>
+          <div class="pe-card-value" id="peEffValue">0%</div>
+          <div class="pe-card-desc" id="peEffStatus">Belum ada data masuk</div>
+        </div>
+        <div class="pe-metric-card card-danger">
+          <div class="pe-card-title">Critical Bottleneck Station</div>
+          <div class="pe-card-value" id="peBnValue">-</div>
+          <div class="pe-card-desc" id="peBnDesc">Hambatan belum terdeteksi</div>
+        </div>
+        <div class="pe-metric-card">
+          <div class="pe-card-title">Capacity Loss</div>
+          <div class="pe-card-value" id="peLossValue">0%</div>
+          <div class="pe-card-desc">Persentase alokasi waktu luang terbuang</div>
+        </div>
+      </div>
+      <div class="pe-insight-box" id="peAdviceBox" style="display:none;">
+        <h4>💡 Rekomendasi Process Engineering</h4>
+        <p id="peAdviceText"></p>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-title-area" id="chartTitle">LINE TIME ANALYSIS</div>
+        <div class="custom-chart-wrapper" id="chartWrapper"></div>
+      </div>
+
+      <div class="summary">
+        <div class="summary-box"><h3>Production Output / Day</h3><p id="totalOutput">0</p></div>
+        <div class="summary-box"><h3>Production Output / Hour</h3><p id="totalPerJam">0</p></div>
+        <div class="summary-box"><h3>Total ManPower</h3><p id="totalManPower">0</p></div>
+        <div class="summary-box"><h3>Line Balancing Efficiency</h3><p id="bottleneckPos">0%</p></div>
+      </div>
+
+      <div class="footer-btn">
+        <button class="btn-export" onclick="exportExcel()">Export Excel</button>
+        <button onclick="clearAllData()" style="background:#ef4444;color:white;">Clear All Data</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="marquee-container marquee-bottom">
+    <div class="track-right">WEB DEVELOPER CHAREL JUNIOR RATTU &nbsp;&nbsp;&bull;&nbsp;&nbsp; PROCESS ENGINEERING TIME ANALYSIS SYSTEM &nbsp;&nbsp;&bull;&nbsp;&nbsp;</div>
+  </div>
+
+  <!-- SETTING POPUP -->
+  <div id="settingPopup">
+    <div class="pop-header" id="popHeader">
+      <span id="popTitle">⚙ Setting</span>
+      <button class="pop-close" onclick="closeSettingPopup()">✕</button>
+    </div>
+    <div class="pop-body" id="popBody"></div>
+    <div class="pop-actions" id="popActions"></div>
+  </div>
+
+  <!-- FLOATING WIDGET -->
+  <button id="fwToggleBtn" onclick="toggleFloatingWidget()">🛠</button>
+  <div id="floatingWidget">
+    <div class="fw-header" id="fwDragHandle">
+      <div class="fw-title" id="fwTitle">⚡ Tools <span class="fw-badge">menu</span></div>
+      <div class="fw-controls">
+        <button onclick="toggleFloatingWidget()">⬇</button>
+        <button class="fw-close" onclick="closeFloatingWidget()">✕</button>
+      </div>
+    </div>
+    <div class="fw-content" id="fwContent">
+      <div id="fwMenuView" class="fw-menu-grid">
+        <button class="fw-menu-item" onclick="fwOpenWidget('clock')"><div class="fw-menu-icon icon-clock">🕒</div><span class="fw-menu-label">Jam</span></button>
+        <button class="fw-menu-item" onclick="fwOpenWidget('stopwatch')"><div class="fw-menu-icon icon-stopwatch">⏱</div><span class="fw-menu-label">Stopwatch</span></button>
+        <button class="fw-menu-item" onclick="fwOpenWidget('calculator')"><div class="fw-menu-icon icon-calculator">🧮</div><span class="fw-menu-label">Kalkulator</span></button>
+        <button class="fw-menu-item" onclick="fwOpenWidget('camera')"><div class="fw-menu-icon icon-camera">📷</div><span class="fw-menu-label">Kamera</span></button>
+        <button class="fw-menu-item" onclick="fwOpenWidget('youtube')"><div class="fw-menu-icon icon-youtube">▶️</div><span class="fw-menu-label">YouTube</span></button>
+        <button class="fw-menu-item" onclick="exportExcel(); fwBackToMenu();"><div class="fw-menu-icon icon-export">📊</div><span class="fw-menu-label">Export</span></button>
+        <button class="fw-menu-item" onclick="if(confirm('Hapus semua data?')){clearAllData();} fwBackToMenu();"><div class="fw-menu-icon icon-reset">🗑</div><span class="fw-menu-label">Reset</span></button>
+        <button class="fw-menu-item" onclick="aiBicara('Halo, saya AI asisten Proses Engineering.'); fwBackToMenu();"><div class="fw-menu-icon icon-ai">🤖</div><span class="fw-menu-label">AI</span></button>
+        <button class="fw-menu-item" onclick="window.location.reload();"><div class="fw-menu-icon icon-refresh">🔄</div><span class="fw-menu-label">Refresh</span></button>
+        <button class="fw-menu-item" onclick="closeFloatingWidget()"><div class="fw-menu-icon" style="background:linear-gradient(135deg,#ef4444,#dc2626);color:white;">✕</div><span class="fw-menu-label">Tutup</span></button>
+      </div>
+      <div id="fwWidgetView" class="fw-widget-view">
+        <button class="fw-widget-back" onclick="fwBackToMenu()">← Kembali</button>
+        <div class="fw-widget-title" id="fwWidgetTitle">Widget</div>
+        <div id="fwWidgetContent"></div>
+      </div>
+    </div>
+    <div class="fw-resize-handle" id="fwResizeHandle">⤡</div>
+  </div>
+
+  <div id="aiAssistantWidget" style="position:fixed;bottom:100px;right:25px;background:#1e3a8a;color:white;padding:12px 16px;border-radius:50px 50px 10px 50px;box-shadow:0 10px 25px rgba(0,0,0,0.3);z-index:10000;display:flex;align-items:center;gap:10px;max-width:250px;border:2px solid #f59e0b;cursor:pointer;" onclick="aiBicara('Halo, saya AI asisten Proses Engineering.')">
+    <div style="font-size:24px;animation:bounce 2s infinite;">🤖</div>
+    <div>
+      <h5 style="margin:0;font-size:11px;color:#f59e0b;font-weight:bold;">AI ASSISTANT</h5>
+      <p id="aiSpeechBubble" style="margin:3px 0 0 0;font-size:10px;color:#cbd5e1;line-height:1.3;">Online & Siap Membantu</p>
+    </div>
+  </div>
+  <style>@keyframes bounce{0%,100%{transform:translateY(0);}50%{transform:translateY(-5px);}}</style>
+
+  <script>
+    // =======================================================
+    // STATE
+    // =======================================================
+    let dataList = JSON.parse(localStorage.getItem('peData')) || [];
+    let currentType = localStorage.getItem('peType') || "";
+    let layoutItems = JSON.parse(localStorage.getItem('peLayoutItems')) || [];
+    let selectedObjId = null;
+    let editModeObjId = null;
+
+    function saveToStorage() {
+      localStorage.setItem('peData', JSON.stringify(dataList));
+      localStorage.setItem('peType', currentType);
+      localStorage.setItem('peLayoutItems', JSON.stringify(layoutItems));
+    }
+
+    // =======================================================
+    // IKON SVG
+    // =======================================================
+    const ITEM_ICONS = {
+      meja: `<svg class="obj-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="8" width="20" height="3" rx="1" fill="currentColor"/><line x1="5" y1="11" x2="5" y2="20"/><line x1="19" y1="11" x2="19" y2="20"/></svg>`,
+      op: `<svg class="obj-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="4" fill="currentColor" stroke="none"/><path d="M4 21v-2a8 8 0 0 1 16 0v2" fill="currentColor" stroke="none"/></svg>`,
+      qc: `<svg class="obj-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="8 12 11 15 16 9" stroke-width="2.5"/></svg>`,
+      chute: `<svg class="obj-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6 L18 6 L14 14 L8 14 Z" fill="currentColor" opacity="0.7"/><line x1="9" y1="14" x2="9" y2="20"/><line x1="13" y1="14" x2="13" y2="20"/></svg>`,
+      palet: `<svg class="obj-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="12" rx="1" fill="currentColor" opacity="0.6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="9" y1="8" x2="9" y2="20"/><line x1="15" y1="8" x2="15" y2="20"/></svg>`
+    };
+
+    // =======================================================
+    // SPAWN
+    // =======================================================
+    let spawnOffsetCounter = 0;
+
+    function spawnObject(type) {
+      const id = type + '-' + Date.now() + '-' + Math.floor(Math.random()*1000);
+      const baseX = 40 + (spawnOffsetCounter * 25) % 300;
+      const baseY = 40 + (spawnOffsetCounter * 25) % 300;
+      spawnOffsetCounter++;
+
+      const defaults = {
+        meja: { w: 80, h: 50 },
+        chute: { w: 60, h: 80 },
+        palet: { w: 70, h: 60 },
+        conveyor: { w: 400, h: 45 }
+      };
+
+      const def = defaults[type] || { w: 60, h: 60 };
+      const item = {
+        id: id,
+        type: type,
+        x: baseX,
+        y: baseY,
+        width: def.w,
+        height: def.h,
+        rotation: 0
+      };
+      if (type === 'conveyor') {
+        item.speed = 0.5;
+        item.animating = true;
+      }
+      layoutItems.push(item);
+      saveToStorage();
+      renderLayout();
+    }
+
+    // =======================================================
+    // RENDER LAYOUT
+    // =======================================================
+    function renderLayout() {
+      const wrapper = document.getElementById('layoutContentWrapper');
+      if (!wrapper) return;
+
+      wrapper.querySelectorAll('.layout-object').forEach(el => el.remove());
+
+      // Manual objects
+      layoutItems.forEach(item => {
+        if (String(item.id).startsWith('auto-')) return;
+        createObjectElement(wrapper, item);
+      });
+
+      // Auto objects OP/QC from dataList
+      dataList.forEach((dataItem, index) => {
+        const autoId = 'auto-' + index;
+        let saved = layoutItems.find(i => String(i.id) === autoId);
+        if (!saved) {
+          saved = {
+            id: autoId,
+            type: dataItem.stationType === 'QC' ? 'qc' : 'op',
+            x: 60 + (index * 100),
+            y: 260,
+            width: 60,
+            height: 60,
+            rotation: 0,
+            station: dataItem.station,
+            maxTime: dataItem.biggest
+          };
+          layoutItems.push(saved);
+        } else {
+          // Update station & maxTime in case data changed
+          saved.station = dataItem.station;
+          saved.maxTime = dataItem.biggest;
+          saved.type = dataItem.stationType === 'QC' ? 'qc' : 'op';
+        }
+        createObjectElement(wrapper, saved);
+      });
+
+      // Empty hint
+      const hint = document.getElementById('emptyHint');
+      if (hint) {
+        const hasItems = layoutItems.length > 0 || dataList.length > 0;
+        hint.style.display = hasItems ? 'none' : 'block';
+      }
+
+      saveToStorage();
+    }
+
+    function createObjectElement(parent, item) {
+      const el = document.createElement('div');
+      el.className = 'layout-object obj-' + item.type;
+      el.id = 'obj-' + item.id;
+      el.dataset.id = item.id;
+      el.dataset.type = item.type;
+
+      const x = item.x || 0;
+      const y = item.y || 0;
+      const w = item.width || 60;
+      const h = item.height || 60;
+      const rot = item.rotation || 0;
+
+      el.style.left = x + 'px';
+      el.style.top = y + 'px';
+      el.style.width = w + 'px';
+      el.style.height = h + 'px';
+      el.style.transform = `rotate(${rot}deg)`;
+      el.style.transformOrigin = 'center center';
+
+      // Isi object
+      let innerHTML = '<div class="obj-inner">';
+      if (item.type === 'conveyor') {
+  if (item.animating !== false) {
+    el.classList.add('animating');
+    // Set durasi animasi dari speed (semakin besar speed, semakin cepat)
+    const speed = parseFloat(item.speed) || 0.5;
+    const duration = Math.max(0.3, 1 / speed); // clamp minimal 0.3s
+    el.style.animationDuration = duration + 's';
+  }
+  innerHTML += `<div class="conveyor-belt-label">CONVEYOR</div>`;
+}else {
+        const labelMap = { meja: 'MEJA', chute: 'CHUTE', palet: 'PALET', op: 'OP', qc: 'QC' };
+        let label = labelMap[item.type] || item.type.toUpperCase();
+        let sub = '';
+        if (item.type === 'op' || item.type === 'qc') {
+          label = (item.type === 'qc' ? 'QC ' : 'OP ') + (item.station || '');
+          if (item.maxTime !== undefined) sub = '' + parseFloat(item.maxTime).toFixed(2) + 's';
+        }
+        innerHTML += ITEM_ICONS[item.type] || '';
+        innerHTML += `<div class="obj-label">${label}</div>`;
+        if (sub) innerHTML += `<div class="obj-sub">${sub}</div>`;
+      }
+      innerHTML += '</div>';
+      el.innerHTML = innerHTML;
+
+      // Resize handle (untuk semua kecuali op/qc)
+      if (item.type !== 'op' && item.type !== 'qc') {
+        const handle = document.createElement('div');
+        handle.className = 'resize-handle';
+        handle.dataset.id = item.id;
+        handle.addEventListener('mousedown', startResizeMouse);
+        handle.addEventListener('touchstart', startResizeTouch, {passive: false});
+        el.appendChild(handle);
+      }
+
+      // Events
+      el.addEventListener('mousedown', startDragMouse);
+      el.addEventListener('touchstart', startDragTouch, {passive: false});
+      el.addEventListener('dblclick', (e) => { e.stopPropagation(); enterEditMode(item.id); });
+      el.addEventListener('click', (e) => { e.stopPropagation(); if (!isDragJustHappened) openSettingPopup(item.id); });
+
+      // Restore selected / edit mode
+      if (selectedObjId === item.id) el.classList.add('selected');
+      if (editModeObjId === item.id) el.classList.add('edit-mode');
+
+      parent.appendChild(el);
+    }
+
+    // =======================================================
+    // DRAG OBJECT
+    // =======================================================
+    let dragActive = null;
+    let dragOffsetX = 0, dragOffsetY = 0;
+    let isDragJustHappened = false;
+    let dragStartTime = 0;
+
+    function startDragMouse(e) {
+      if (e.target.classList.contains('resize-handle')) return;
+      const el = e.currentTarget;
+      dragActive = el;
+      isDragJustHappened = false;
+      dragStartTime = Date.now();
+      const rect = el.getBoundingClientRect();
+      const canvasRect = document.getElementById('layoutCanvas').getBoundingClientRect();
+      const scrollLeft = document.getElementById('layoutCanvas').scrollLeft;
+      const scrollTop = document.getElementById('layoutCanvas').scrollTop;
+      dragOffsetX = e.clientX - rect.left;
+      dragOffsetY = e.clientY - rect.top;
+      document.addEventListener('mousemove', onDragMouse);
+      document.addEventListener('mouseup', endDragMouse);
+      e.preventDefault();
+    }
+
+    function startDragTouch(e) {
+      if (e.target.classList.contains('resize-handle')) return;
+      const el = e.currentTarget;
+      const touch = e.touches[0];
+      dragActive = el;
+      isDragJustHappened = false;
+      dragStartTime = Date.now();
+      const rect = el.getBoundingClientRect();
+      dragOffsetX = touch.clientX - rect.left;
+      dragOffsetY = touch.clientY - rect.top;
+      document.addEventListener('touchmove', onDragTouch, {passive: false});
+      document.addEventListener('touchend', endDragTouch);
+      e.preventDefault();
+    }
+
+    function onDragMouse(e) {
+      if (!dragActive) return;
+      moveDraggedObject(e.clientX, e.clientY);
+    }
+    function onDragTouch(e) {
+      if (!dragActive) return;
+      moveDraggedObject(e.touches[0].clientX, e.touches[0].clientY);
+      e.preventDefault();
+    }
+
+    function moveDraggedObject(clientX, clientY) {
+      const canvas = document.getElementById('layoutCanvas');
+      const canvasRect = canvas.getBoundingClientRect();
+      const scrollLeft = canvas.scrollLeft;
+      const scrollTop = canvas.scrollTop;
+
+      let newX = clientX - canvasRect.left - dragOffsetX + scrollLeft;
+      let newY = clientY - canvasRect.top - dragOffsetY + scrollTop;
+
+      newX = Math.max(0, newX);
+      newY = Math.max(0, newY);
+
+      dragActive.style.left = newX + 'px';
+      dragActive.style.top = newY + 'px';
+      if (Math.abs(clientX - (dragOffsetX + canvasRect.left - scrollLeft)) > 5 ||
+          Math.abs(clientY - (dragOffsetY + canvasRect.top - scrollTop)) > 5) {
+        isDragJustHappened = true;
+      }
+    }
+
+    function endDragMouse() {
+      if (dragActive) {
+        const id = dragActive.dataset.id;
+        const item = layoutItems.find(i => String(i.id) === String(id));
+        if (item) {
+          item.x = parseInt(dragActive.style.left) || 0;
+          item.y = parseInt(dragActive.style.top) || 0;
+          saveToStorage();
+        }
+        if (Date.now() - dragStartTime < 200) isDragJustHappened = false;
+      }
+      dragActive = null;
+      document.removeEventListener('mousemove', onDragMouse);
+      document.removeEventListener('mouseup', endDragMouse);
+    }
+    function endDragTouch() {
+      if (dragActive) {
+        const id = dragActive.dataset.id;
+        const item = layoutItems.find(i => String(i.id) === String(id));
+        if (item) {
+          item.x = parseInt(dragActive.style.left) || 0;
+          item.y = parseInt(dragActive.style.top) || 0;
+          saveToStorage();
+        }
+        if (Date.now() - dragStartTime < 200) isDragJustHappened = false;
+      }
+      dragActive = null;
+      document.removeEventListener('touchmove', onDragTouch);
+      document.removeEventListener('touchend', endDragTouch);
+    }
+
+    // =======================================================
+    // RESIZE OBJECT (via double-click handle)
+    // =======================================================
+    let resizeActive = null;
+    let resizeStartX = 0, resizeStartY = 0;
+    let resizeStartW = 0, resizeStartH = 0;
+
+    function startResizeMouse(e) {
+      e.stopPropagation();
+      const el = e.currentTarget.parentElement;
+      resizeActive = el;
+      resizeStartX = e.clientX;
+      resizeStartY = e.clientY;
+      resizeStartW = parseInt(el.style.width) || 60;
+      resizeStartH = parseInt(el.style.height) || 60;
+      document.addEventListener('mousemove', onResizeMouse);
+      document.addEventListener('mouseup', endResizeMouse);
+      e.preventDefault();
+    }
+
+    function startResizeTouch(e) {
+      e.stopPropagation();
+      const el = e.currentTarget.parentElement;
+      const touch = e.touches[0];
+      resizeActive = el;
+      resizeStartX = touch.clientX;
+      resizeStartY = touch.clientY;
+      resizeStartW = parseInt(el.style.width) || 60;
+      resizeStartH = parseInt(el.style.height) || 60;
+      document.addEventListener('touchmove', onResizeTouch, {passive: false});
+      document.addEventListener('touchend', endResizeTouch);
+      e.preventDefault();
+    }
+
+    function onResizeMouse(e) {
+      if (!resizeActive) return;
+      applyResize(e.clientX, e.clientY);
+    }
+    function onResizeTouch(e) {
+      if (!resizeActive) return;
+      applyResize(e.touches[0].clientX, e.touches[0].clientY);
+      e.preventDefault();
+    }
+
+    function applyResize(clientX, clientY) {
+      const dx = clientX - resizeStartX;
+      const dy = clientY - resizeStartY;
+      const newW = Math.max(30, resizeStartW + dx);
+      const newH = Math.max(30, resizeStartH + dy);
+      resizeActive.style.width = newW + 'px';
+      resizeActive.style.height = newH + 'px';
+    }
+
+    function endResizeMouse() {
+      if (resizeActive) {
+        const id = resizeActive.dataset.id;
+        const item = layoutItems.find(i => String(i.id) === String(id));
+        if (item) {
+          item.width = parseInt(resizeActive.style.width) || 60;
+          item.height = parseInt(resizeActive.style.height) || 60;
+          saveToStorage();
+        }
+      }
+      resizeActive = null;
+      document.removeEventListener('mousemove', onResizeMouse);
+      document.removeEventListener('mouseup', endResizeMouse);
+    }
+    function endResizeTouch() {
+      if (resizeActive) {
+        const id = resizeActive.dataset.id;
+        const item = layoutItems.find(i => String(i.id) === String(id));
+        if (item) {
+          item.width = parseInt(resizeActive.style.width) || 60;
+          item.height = parseInt(resizeActive.style.height) || 60;
+          saveToStorage();
+        }
+      }
+      resizeActive = null;
+      document.removeEventListener('touchmove', onResizeTouch);
+      document.removeEventListener('touchend', endResizeTouch);
+    }
+
+    // =======================================================
+    // EDIT MODE (double click)
+    // =======================================================
+    function enterEditMode(id) {
+      const item = layoutItems.find(i => String(i.id) === String(id));
+      if (!item) return;
+      editModeObjId = id;
+      document.querySelectorAll('.layout-object').forEach(el => {
+        el.classList.toggle('edit-mode', String(el.dataset.id) === String(id));
+      });
+    }
+
+    function exitEditMode() {
+      editModeObjId = null;
+      document.querySelectorAll('.layout-object').forEach(el => el.classList.remove('edit-mode'));
+    }
+
+    // =======================================================
+    // SETTING POPUP
+    // =======================================================
+    const settingPopup = document.getElementById('settingPopup');
+    const popHeader = document.getElementById('popHeader');
+    const popTitle = document.getElementById('popTitle');
+    const popBody = document.getElementById('popBody');
+    const popActions = document.getElementById('popActions');
+
+    let popupOpenForId = null;
+
+    function openSettingPopup(id) {
+      const item = layoutItems.find(i => String(i.id) === String(id));
+      if (!item) return;
+      popupOpenForId = id;
+
+      const typeNames = { meja: 'Meja', chute: 'Chute', palet: 'Palet', conveyor: 'Conveyor', op: 'Operator', qc: 'Quality Control' };
+      popTitle.textContent = '⚙ ' + (typeNames[item.type] || item.type);
+
+      let bodyHTML = '';
+      let actionsHTML = '';
+
+      if (item.type === 'conveyor') {
+        bodyHTML = `
+          <div class="pop-row"><label>Kecepatan (m/s)</label><input type="number" id="popSpeed" step="0.1" min="0.1" value="${item.speed || 0.5}"></div>
+          <div class="pop-row"><label>Animasi</label><input type="checkbox" id="popAnim" ${item.animating !== false ? 'checked' : ''}></div>
+          <div class="pop-info">Panjang: ${item.width}px · Lebar: ${item.height}px</div>
+        `;
+        actionsHTML = `
+          <button class="pop-btn-rotate" onclick="popRotate()">↻ Putar 90°</button>
+          <button class="pop-btn-delete" onclick="popDelete()">🗑 Hapus</button>
+        `;
+      } else if (item.type === 'op' || item.type === 'qc') {
+        bodyHTML = `
+          <div class="pop-info">Station: ${item.station || '-'}</div>
+          <div class="pop-info">Max Time: ${item.maxTime ? parseFloat(item.maxTime).toFixed(2) : '-'}s</div>
+        `;
+        actionsHTML = `
+          <button class="pop-btn-rotate" onclick="popRotate()">↻ Putar 90°</button>
+        `;
+      } else {
+        bodyHTML = `
+          <div class="pop-info">Lebar: ${item.width}px · Tinggi: ${item.height}px</div>
+          <div class="pop-info">Rotasi: ${item.rotation || 0}°</div>
+        `;
+        actionsHTML = `
+          <button class="pop-btn-rotate" onclick="popRotate()">↻ Putar 90°</button>
+          <button class="pop-btn-delete" onclick="popDelete()">🗑 Hapus</button>
+        `;
+      }
+
+      popBody.innerHTML = bodyHTML;
+      popActions.innerHTML = actionsHTML;
+
+      // Bind change events
+      const speedInput = document.getElementById('popSpeed');
+if (speedInput) {
+  speedInput.addEventListener('input', () => {
+    const item2 = layoutItems.find(i => String(i.id) === String(popupOpenForId));
+    if (item2) { 
+      item2.speed = parseFloat(speedInput.value) || 0.5; 
+      saveToStorage();
+      // LIVE UPDATE: apply langsung ke element conveyor yang ada
+      const el = document.querySelector(`.layout-object[data-id="${item2.id}"]`);
+      if (el && item2.animating !== false) {
+        const duration = Math.max(0.3, 1 / item2.speed);
+        el.style.animationDuration = duration + 's';
+      }
+    }
+  });
+}
+      const animInput = document.getElementById('popAnim');
+      if (animInput) {
+        animInput.addEventListener('change', () => {
+          const item2 = layoutItems.find(i => String(i.id) === String(popupOpenForId));
+          if (item2) {
+            item2.animating = animInput.checked;
+            saveToStorage();
+            renderLayout();
+          }
+        });
+      }
+
+      // Show popup near center of viewport (or user's last position)
+      const rect = settingPopup.getBoundingClientRect();
+      settingPopup.classList.add('show');
+      if (!settingPopup.style.left || settingPopup.style.left === '0px') {
+        settingPopup.style.left = Math.max(10, (window.innerWidth - 280) / 2) + 'px';
+        settingPopup.style.top = Math.max(10, (window.innerHeight - 300) / 2) + 'px';
+      }
+
+      document.querySelectorAll('.layout-object').forEach(el => {
+        el.classList.toggle('selected', String(el.dataset.id) === String(id));
+      });
+      selectedObjId = id;
+    }
+
+    function closeSettingPopup() {
+      settingPopup.classList.remove('show');
+      popupOpenForId = null;
+      selectedObjId = null;
+      document.querySelectorAll('.layout-object').forEach(el => el.classList.remove('selected'));
+    }
+
+    function popRotate() {
+      if (!popupOpenForId) return;
+      const item = layoutItems.find(i => String(i.id) === String(popupOpenForId));
+      if (!item) return;
+      item.rotation = (item.rotation + 90) % 360;
+      // Tukar width/height otomatis saat 90/270
+      if (item.rotation === 90 || item.rotation === 270) {
+        const tmp = item.width;
+        item.width = item.height;
+        item.height = tmp;
+      }
+      saveToStorage();
+      renderLayout();
+      // Re-open popup to refresh info
+      openSettingPopup(item.id);
+    }
+
+    function popDelete() {
+      if (!popupOpenForId) return;
+      const item = layoutItems.find(i => String(i.id) === String(popupOpenForId));
+      if (!item) return;
+      if (item.type === 'op' || item.type === 'qc') return;
+      if (!confirm('Hapus object ini?')) return;
+      layoutItems = layoutItems.filter(i => String(i.id) !== String(popupOpenForId));
+      saveToStorage();
+      closeSettingPopup();
+      renderLayout();
+    }
+
+    // Drag popup by header
+    (function initPopupDrag() {
+      let dragging = false, sx = 0, sy = 0, ox = 0, oy = 0;
+      popHeader.addEventListener('mousedown', (e) => {
+        if (e.target.closest('.pop-close')) return;
+        dragging = true;
+        sx = e.clientX; sy = e.clientY;
+        ox = parseInt(settingPopup.style.left) || 0;
+        oy = parseInt(settingPopup.style.top) || 0;
+        document.addEventListener('mousemove', onMove);
+        document.addEventListener('mouseup', onUp);
+        e.preventDefault();
+      });
+      popHeader.addEventListener('touchstart', (e) => {
+        if (e.target.closest('.pop-close')) return;
+        const t = e.touches[0];
+        dragging = true;
+        sx = t.clientX; sy = t.clientY;
+        ox = parseInt(settingPopup.style.left) || 0;
+        oy = parseInt(settingPopup.style.top) || 0;
+        document.addEventListener('touchmove', onMoveT, {passive:false});
+        document.addEventListener('touchend', onUpT);
+        e.preventDefault();
+      });
+      function onMove(e) {
+        if (!dragging) return;
+        settingPopup.style.left = (ox + e.clientX - sx) + 'px';
+        settingPopup.style.top = (oy + e.clientY - sy) + 'px';
+      }
+      function onMoveT(e) {
+        if (!dragging) return;
+        const t = e.touches[0];
+        settingPopup.style.left = (ox + t.clientX - sx) + 'px';
+        settingPopup.style.top = (oy + t.clientY - sy) + 'px';
+        e.preventDefault();
+      }
+      function onUp() {
+        dragging = false;
+        document.removeEventListener('mousemove', onMove);
+        document.removeEventListener('mouseup', onUp);
+      }
+      function onUpT() {
+        dragging = false;
+        document.removeEventListener('touchmove', onMoveT);
+        document.removeEventListener('touchend', onUpT);
+      }
+    })();
+
+    // Close popup on outside click
+    document.addEventListener('click', (e) => {
+      if (!settingPopup.classList.contains('show')) return;
+      if (settingPopup.contains(e.target)) return;
+      if (e.target.closest('.layout-object')) return;
+      closeSettingPopup();
+    });
+
+    // Exit edit mode on outside click
+    document.addEventListener('mousedown', (e) => {
+      if (!editModeObjId) return;
+      const target = e.target.closest('.layout-object');
+      const isHandle = e.target.classList.contains('resize-handle');
+      if (!target && !isHandle) {
+        exitEditMode();
+      } else if (target && String(target.dataset.id) !== String(editModeObjId)) {
+        exitEditMode();
+      }
+    });
+
+    // =======================================================
+    // RESET & DOWNLOAD
+    // =======================================================
+    function resetLayoutPositions() {
+      if (!confirm('Hapus semua object layout (termasuk conveyor)?')) return;
+      layoutItems = [];
+      localStorage.removeItem('peLayoutItems');
+      renderLayout();
+    }
+
+    function downloadLayoutImage() {
+      const wrapper = document.getElementById('layoutContentWrapper');
+      if (!wrapper) { alert('Layout belum siap'); return; }
+
+      // Hitung ukuran konten sebenarnya
+      let maxX = 600, maxY = 400;
+      layoutItems.forEach(item => {
+        const r = item.rotation || 0;
+        const w = (r === 90 || r === 270) ? item.height : item.width;
+        const h = (r === 90 || r === 270) ? item.width : item.height;
+        maxX = Math.max(maxX, (item.x || 0) + w + 100);
+        maxY = Math.max(maxY, (item.y || 0) + h + 100);
+      });
+
+      const clone = document.createElement('div');
+      clone.style.position = 'fixed';
+      clone.style.left = '-99999px';
+      clone.style.top = '0';
+      clone.style.width = maxX + 'px';
+      clone.style.height = maxY + 'px';
+      clone.style.background = '#f1f5f9';
+      clone.style.backgroundImage = 
+        'linear-gradient(#e2e8f0 1px, transparent 1px),' +
+        'linear-gradient(90deg, #e2e8f0 1px, transparent 1px)';
+      clone.style.backgroundSize = '20px 20px';
+      clone.style.border = '3px solid #94a3b8';
+      clone.style.borderRadius = '12px';
+      clone.style.overflow = 'hidden';
+
+      const inner = wrapper.cloneNode(true);
+      inner.style.position = 'relative';
+      inner.style.width = maxX + 'px';
+      inner.style.height = maxY + 'px';
+      inner.style.transform = 'none';
+
+      // Freeze conveyor animations
+      inner.querySelectorAll('.obj-conveyor').forEach(el => {
+        el.style.animation = 'none';
+        el.style.backgroundPosition = '0 0';
+      });
+      // Remove resize handles & edit indicators
+      inner.querySelectorAll('.resize-handle').forEach(el => el.remove());
+      inner.querySelectorAll('.edit-mode, .selected').forEach(el => {
+        el.classList.remove('edit-mode');
+        el.classList.remove('selected');
+      });
+      const emptyHint = inner.querySelector('#emptyHint');
+      if (emptyHint) emptyHint.remove();
+
+      clone.appendChild(inner);
+
+      const title = document.createElement('div');
+      title.textContent = (currentType || 'LAYOUT PRODUKSI') + ' — ' + new Date().toLocaleString('id-ID');
+      title.style.cssText = `position:absolute;top:8px;left:12px;right:12px;font-size:14px;font-weight:900;color:#1e3a8a;text-align:center;background:rgba(255,255,255,0.9);padding:6px;border-radius:6px;border:1px solid #cbd5e1;z-index:100;`;
+      clone.appendChild(title);
+
+      document.body.appendChild(clone);
+
+      html2canvas(clone, {
+        backgroundColor: '#f1f5f9',
+        scale: 2,
+        useCORS: true,
+        logging: false,
+        width: maxX,
+        height: maxY
+      }).then(canvas => {
+        const ctx = canvas.getContext('2d');
+        ctx.font = 'bold 20px Arial';
+        ctx.fillStyle = 'rgba(30,58,138,0.55)';
+        ctx.textAlign = 'right';
+        ctx.fillText('PE Time Analysis System', canvas.width - 20, canvas.height - 20);
+
+        const link = document.createElement('a');
+        const safeType = (currentType || 'Layout').replace(/[^a-zA-Z0-9]/g, '_');
+        const ts = new Date().toISOString().slice(0,19).replace(/[:T]/g, '-');
+        link.download = `Layout_${safeType}_${ts}.jpg`;
+        link.href = canvas.toDataURL('image/jpeg', 0.95);
+        link.click();
+
+        document.body.removeChild(clone);
+      }).catch(err => {
+        console.error(err);
+        document.body.removeChild(clone);
+        alert('Gagal download. Coba lagi.');
+      });
+    }
+
+    // =======================================================
+    // DATA PE
+    // =======================================================
+    function addData() {
+      const type = document.getElementById('typeName').value;
+      const task = document.getElementById('task').value;
+      const stationType = document.getElementById('stationType').value;
+      const s1 = Number(document.getElementById('s1').value) || 0;
+      const s2 = Number(document.getElementById('s2').value) || 0;
+      const s3 = Number(document.getElementById('s3').value) || 0;
+      const s4 = Number(document.getElementById('s4').value) || 0;
+      const s5 = Number(document.getElementById('s5').value) || 0;
+      const workHour = parseFloat(document.getElementById('workHour').value) || 7;
+      const operator = parseFloat(document.getElementById('operator').value) || 1;
+      const editIndex = parseInt(document.getElementById('editIndex').value);
+
+      if (!type && dataList.length === 0) { aiBicara("Isi Name Type dulu."); document.getElementById('typeName').focus(); return; }
+      if (!task || task.trim() === "") { aiBicara("Isi Job Title dulu."); document.getElementById('task').focus(); return; }
+      if (s1 === 0 && s2 === 0 && s3 === 0 && s4 === 0 && s5 === 0) { aiBicara("Isi minimal satu time step."); document.getElementById('s1').focus(); return; }
+
+      if (type) { currentType = type; document.getElementById('chartTitle').innerText = currentType.toUpperCase(); }
+
+      const avg = ((s1 + s2 + s3 + s4 + s5) / 5).toFixed(2);
+      const biggest = Math.max(s1, s2, s3, s4, s5);
+      const cycleTime = biggest / operator;
+      const smallest = Math.min(s1, s2, s3, s4, s5);
+      const outputHour = cycleTime > 0 ? Math.floor(3600 / cycleTime) : 0;
+      const outputDay = outputHour * workHour;
+
+      const data = {
+        type: currentType,
+        station: editIndex !== -1 ? dataList[editIndex].station : (dataList.length + 1),
+        task, stationType, operator, s1, s2, s3, s4, s5, avg, biggest, cycleTime, smallest, outputHour, outputDay, workHour
+      };
+
+      if (editIndex !== -1) {
+        dataList[editIndex] = data;
+        document.getElementById('editIndex').value = "-1";
+        document.getElementById('btnSubmit').innerText = "+ Tambah Data";
+      } else {
+        dataList.push(data);
+      }
+
+      renderTable();
+      renderNativeChart();
+      renderLayout();
+      saveToStorage();
+
+      document.getElementById('task').value = '';
+      ['s1','s2','s3','s4','s5'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('task').focus();
+    }
+
+    function renderTable() {
+      const tbody = document.querySelector('#dataTable tbody');
+      tbody.innerHTML = '';
+      let maxCycleTime = 0, bottleneckItem = null;
+      if (dataList.length > 0) {
+        const listCycleTime = dataList.map(d => Number(d.cycleTime) || 0);
+        maxCycleTime = Math.max(...listCycleTime);
+      }
+
+      dataList.forEach((item, index) => {
+        const row = document.createElement('tr');
+        const currentItemCycleTime = Number(item.cycleTime) || 0;
+        if (currentItemCycleTime === maxCycleTime && maxCycleTime > 0) {
+          row.classList.add('bottleneck');
+          bottleneckItem = item;
+        }
+        const roleBadge = item.stationType === 'QC' ? '<span class="badge-qc">QC</span>' : '<span class="badge-op">OP</span>';
+        row.innerHTML = `
+          <td>${item.station}</td><td>${item.type}</td><td>${item.task}</td>
+          <td>${roleBadge}</td><td>${item.operator}</td>
+          <td>${item.s1}</td><td>${item.s2}</td><td>${item.s3}</td><td>${item.s4}</td><td>${item.s5}</td>
+          <td>${item.avg}</td><td>${item.biggest}</td><td>${item.smallest}</td><td>${item.outputHour}</td><td>${item.outputDay}</td>
+          <td>${(currentItemCycleTime === maxCycleTime && maxCycleTime > 0) ? 'BOTTLENECK' : 'NORMAL'}</td>
+          <td><button class="btn-edit" onclick="confirmEdit(${index})">Edit</button></td>
+        `;
+        tbody.appendChild(row);
+      });
+
+      const totalPos = dataList.length;
+      const totalManPower = dataList.reduce((sum, d) => sum + parseFloat(d.operator), 0);
+      const totalCycleTimeSemuaPos = dataList.reduce((sum, d) => sum + parseFloat(d.cycleTime), 0);
+      const lineBalanceRatio = totalPos > 0 && maxCycleTime > 0 ? ((totalCycleTimeSemuaPos / (maxCycleTime * totalPos)) * 100).toFixed(2) : 0;
+      const finalHour = maxCycleTime > 0 ? Math.floor(3600 / maxCycleTime) : 0;
+      const currentWorkHour = dataList.length > 0 ? (dataList[dataList.length - 1].workHour || 7) : 7;
+
+      document.getElementById('totalOutput').innerText = finalHour * currentWorkHour;
+      document.getElementById('totalPerJam').innerText = finalHour;
+      document.getElementById('bottleneckPos').innerText = lineBalanceRatio + '%';
+      document.getElementById('totalManPower').innerText = totalManPower;
+
+      calculatePEDashboard(lineBalanceRatio, bottleneckItem);
+    }
+
+    function calculatePEDashboard(lbr, bnItem) {
+      const vEff = document.getElementById('peEffValue');
+      const sEff = document.getElementById('peEffStatus');
+      const cEff = document.getElementById('peEffCard');
+      const vBn = document.getElementById('peBnValue');
+      const dBn = document.getElementById('peBnDesc');
+      const vLoss = document.getElementById('peLossValue');
+      const boxAdv = document.getElementById('peAdviceBox');
+      const textAdv = document.getElementById('peAdviceText');
+
+      if (dataList.length === 0) {
+        vEff.innerText = "0.00%"; sEff.innerText = "Belum ada data masuk";
+        cEff.className = "pe-metric-card"; vBn.innerText = "-";
+        dBn.innerText = "Hambatan belum terdeteksi"; vLoss.innerText = "0.00%";
+        boxAdv.style.display = "none"; return;
+      }
+      vEff.innerText = lbr + "%";
+      cEff.className = "pe-metric-card";
+      let effLabel = "POOR EFFICIENCY";
+      if (lbr >= 85) { effLabel = "EXCELLENT LBR"; cEff.className = "pe-metric-card card-success"; }
+      else if (lbr >= 75) { effLabel = "GOOD LBR"; }
+      else if (lbr >= 55) { effLabel = "FAIR LBR"; }
+      sEff.innerText = "Kategori: " + effLabel;
+
+      if (bnItem) {
+        vBn.innerText = "Pos " + bnItem.station;
+        dBn.innerText = "Tugas: " + bnItem.task + " (" + parseFloat(bnItem.cycleTime).toFixed(2) + "s)";
+      } else { vBn.innerText = "-"; dBn.innerText = "Belum terdeteksi"; }
+
+      vLoss.innerText = (100 - lbr).toFixed(2) + "%";
+      boxAdv.style.display = "block";
+      if (lbr >= 85) {
+        boxAdv.style.borderLeftColor = "#10b981";
+        boxAdv.style.background = "#f0fdf4";
+        textAdv.innerHTML = `Lintasan perakitan sangat seimbang (LBR &gt; 85%). Pertahankan metode kerja saat ini.`;
+      } else {
+        boxAdv.style.borderLeftColor = "#d97706";
+        boxAdv.style.background = "#fffbec";
+        textAdv.innerHTML = `Ketidakseimbangan lintasan <b>${(100-lbr).toFixed(2)}%</b>. Bottleneck di <b>Pos ${bnItem ? bnItem.station : '-'}</b>.<br><b>Rekomendasi:</b> Bedah gerakan dengan prinsip ECRS, pindahkan sebagian tugas ke stasiun sekitar.`;
+      }
+    }
+
+    function renderNativeChart() {
+      const wrapper = document.getElementById('chartWrapper');
+      wrapper.innerHTML = '';
+      if (dataList.length === 0) return;
+      const listCycleTime = dataList.map(d => parseFloat(d.cycleTime));
+      const maxCycleTime = Math.max(...listCycleTime);
+      dataList.forEach(item => {
+        const currentItemCycleTime = parseFloat(item.cycleTime);
+        const computedHeight = maxCycleTime > 0 ? (currentItemCycleTime / maxCycleTime) * 210 : 0;
+        const groupNode = document.createElement('div');
+        groupNode.className = 'bar-group';
+        groupNode.innerHTML = `
+          <div class="bar-text-value">${currentItemCycleTime.toFixed(2)}</div>
+          <div class="bar-rect ${currentItemCycleTime === maxCycleTime ? 'highlight-red' : ''}" style="height: ${computedHeight}px;"></div>
+          <div class="bar-label-node">${item.station}</div>
+        `;
+        wrapper.appendChild(groupNode);
+      });
+    }
+
+    function confirmEdit(index) {
+      if (!confirm('Yakin mau edit data ini?')) return;
+      const item = dataList[index];
+      document.getElementById('typeName').value = item.type;
+      document.getElementById('task').value = item.task;
+      document.getElementById('stationType').value = item.stationType || 'OP';
+      ['s1','s2','s3','s4','s5'].forEach((id, i) => document.getElementById(id).value = item['s'+(i+1)]);
+      document.getElementById('operator').value = item.operator;
+      document.getElementById('workHour').value = item.workHour;
+      document.getElementById('editIndex').value = index;
+      document.getElementById('btnSubmit').innerText = "Simpan Perubahan";
+    }
+
+    function exportExcel() {
+      if (dataList.length === 0) { alert('Tidak ada data untuk di-export!'); return; }
+      let xml = `<?xml version="1.0"?><?mso-application progid="Excel.Sheet"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Styles><Style ss:ID="TitleStyle"><Font ss:FontName="Calibri" ss:Size="18" ss:Bold="1"/><Alignment ss:Horizontal="Center"/></Style><Style ss:ID="HeaderStyle"><Interior ss:Color="#C0C0C0" ss:Pattern="Solid"/><Font ss:Bold="1"/><Alignment ss:Horizontal="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous"/><Border ss:Position="Left" ss:LineStyle="Continuous"/><Border ss:Position="Right" ss:LineStyle="Continuous"/><Border ss:Position="Top" ss:LineStyle="Continuous"/></Borders></Style><Style ss:ID="DataStyle"><Alignment ss:Horizontal="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous"/><Border ss:Position="Left" ss:LineStyle="Continuous"/><Border ss:Position="Right" ss:LineStyle="Continuous"/><Border ss:Position="Top" ss:LineStyle="Continuous"/></Borders></Style></Styles><Worksheet ss:Name="Time Analysis"><Table>`;
+      xml += `<Row><Cell ss:MergeAcross="14" ss:StyleID="TitleStyle"><Data ss:Type="String">${currentType.toUpperCase()}</Data></Cell></Row><Row></Row>`;
+      xml += `<Row ss:StyleID="HeaderStyle"><Cell><Data ss:Type="String">Station</Data></Cell><Cell><Data ss:Type="String">Type</Data></Cell><Cell><Data ss:Type="String">Job</Data></Cell><Cell><Data ss:Type="String">Role</Data></Cell><Cell><Data ss:Type="String">MP</Data></Cell><Cell><Data ss:Type="String">X1</Data></Cell><Cell><Data ss:Type="String">X2</Data></Cell><Cell><Data ss:Type="String">X3</Data></Cell><Cell><Data ss:Type="String">X4</Data></Cell><Cell><Data ss:Type="String">X5</Data></Cell><Cell><Data ss:Type="String">Avg</Data></Cell><Cell><Data ss:Type="String">Max</Data></Cell><Cell><Data ss:Type="String">Min</Data></Cell><Cell><Data ss:Type="String">Out/Hour</Data></Cell><Cell><Data ss:Type="String">Out/Day</Data></Cell></Row>`;
+      dataList.forEach(item => {
+        const role = item.stationType === 'QC' ? 'QC Inspector' : 'Operator';
+        xml += `<Row ss:StyleID="DataStyle"><Cell><Data ss:Type="Number">${item.station}</Data></Cell><Cell><Data ss:Type="String">${item.type}</Data></Cell><Cell><Data ss:Type="String">${item.task}</Data></Cell><Cell><Data ss:Type="String">${role}</Data></Cell><Cell><Data ss:Type="Number">${item.operator}</Data></Cell><Cell><Data ss:Type="Number">${item.s1}</Data></Cell><Cell><Data ss:Type="Number">${item.s2}</Data></Cell><Cell><Data ss:Type="Number">${item.s3}</Data></Cell><Cell><Data ss:Type="Number">${item.s4}</Data></Cell><Cell><Data ss:Type="Number">${item.s5}</Data></Cell><Cell><Data ss:Type="Number">${item.avg}</Data></Cell><Cell><Data ss:Type="Number">${item.biggest}</Data></Cell><Cell><Data ss:Type="Number">${item.smallest}</Data></Cell><Cell><Data ss:Type="Number">${item.outputHour}</Data></Cell><Cell><Data ss:Type="Number">${item.outputDay}</Data></Cell></Row>`;
+      });
+      xml += `</Table></Worksheet></Workbook>`;
+      const blob = new Blob([xml], { type: "application/vnd.ms-excel" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = `${(currentType||'Time_Analysis').replace(/[^a-zA-Z0-9]/g,'_')}_${new Date().toISOString().slice(0,10)}.xls`;
+      link.click();
+      aiBicara("Excel berhasil diunduh.");
+    }
+
+    function clearAllData() {
+      if (!confirm('Hapus SEMUA data (tabel PE + layout + conveyor)?')) return;
+      dataList = []; currentType = ""; layoutItems = [];
+      localStorage.removeItem('peData'); localStorage.removeItem('peType'); localStorage.removeItem('peLayoutItems');
+      document.getElementById('typeName').value = "";
+      document.getElementById('task').value = "";
+      ['s1','s2','s3','s4','s5'].forEach(id => document.getElementById(id).value = "");
+      document.getElementById('editIndex').value = "-1";
+      document.getElementById('btnSubmit').innerText = "+ Tambah Data";
+      document.getElementById('chartTitle').innerText = "LINE TIME ANALYSIS";
+      closeSettingPopup();
+      renderTable(); renderNativeChart(); renderLayout();
+      aiBicara("Semua data dan layout telah dibersihkan.");
+    }
+
+    function aiBicara(teks) {
+      const bubble = document.getElementById('aiSpeechBubble');
+      if (bubble) bubble.innerText = teks;
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(teks);
+        utterance.lang = 'id-ID';
+        window.speechSynthesis.speak(utterance);
+      }
+    }
+
+    // =======================================================
+    // FLOATING WIDGET
+    // =======================================================
+    let fwClockInterval = null;
+    let fwSwElapsed = 0, fwSwStart = 0, fwSwIsRunning = false, fwSwInterval = null, fwSwLapCount = 0, fwSwLastLap = 0;
+    let fwCalcValue = '';
+    let _fwCameraStream = null, _fwMediaRecorder = null, _fwRecordChunks = [], _fwFacingMode = 'environment', _fwRecordInterval = null, _fwRecordDuration = 0;
+    let fwYoutubeVideoId = 'dQw4w9WgXcQ', fwYoutubeIframe = null;
+    let fwVisible = true, fwIsDragging = false, fwIsResizing = false;
+    let fwDragStartX, fwDragStartY, fwStartLeft, fwStartTop;
+    let fwResizeStartX, fwResizeStartY, fwStartWidth, fwStartHeight;
+
+    const fw = document.getElementById('floatingWidget');
+    const fwHandle = document.getElementById('fwDragHandle');
+    const fwResizeEl = document.getElementById('fwResizeHandle');
+    const fwMenuView = document.getElementById('fwMenuView');
+    const fwWidgetView = document.getElementById('fwWidgetView');
+    const fwWidgetContent = document.getElementById('fwWidgetContent');
+    const fwWidgetTitle = document.getElementById('fwWidgetTitle');
+    const fwTitle = document.getElementById('fwTitle');
+
+    function fwOpenWidget(type) {
+      fwMenuView.style.display = 'none';
+      fwWidgetView.classList.add('active');
+      const names = { clock: '🕒 Jam', stopwatch: '⏱ Stopwatch', calculator: '🧮 Kalkulator', camera: '📷 Kamera', youtube: '▶️ YouTube' };
+      fwWidgetTitle.textContent = names[type] || 'Widget';
+      fwTitle.innerHTML = `⚡ ${names[type] || 'Widget'}`;
+      fwRenderWidget(type);
+    }
+
+    function fwBackToMenu() {
+      fwMenuView.style.display = 'grid';
+      fwWidgetView.classList.remove('active');
+      fwTitle.innerHTML = '⚡ Tools <span class="fw-badge">menu</span>';
+      if (_fwCameraStream) { _fwCameraStream.getTracks().forEach(t => t.stop()); _fwCameraStream = null; }
+    }
+
+    function fwRenderWidget(type) {
+      fwWidgetContent.innerHTML = '';
+      let html = '';
+      switch(type) {
+        case 'clock':
+          html = `<div class="fw-clock"><div class="fw-clock-circle"><div id="fwDigitalClock">00:00:00</div></div></div>`;
+          if (!fwClockInterval) fwClockInterval = setInterval(() => {
+            const el = document.getElementById('fwDigitalClock');
+            if (el) { const n = new Date(); el.innerText = `${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}:${String(n.getSeconds()).padStart(2,'0')}`; }
+          }, 1000);
+          break;
+        case 'stopwatch':
+          html = `<div class="fw-sw-display"><span id="fwStopwatchMain">00:00:00</span><span id="fwStopwatchMs">.000</span></div>
+            <div class="fw-sw-buttons"><button class="fw-sw-start" onclick="fwStartSw()">START</button><button class="fw-sw-stop" onclick="fwStopSw()">STOP</button><button class="fw-sw-reset" onclick="fwResetSw()">RESET</button><button class="fw-sw-lap" onclick="fwLapSw()">LAP</button></div>
+            <div class="fw-lap-container" id="fwLapList"></div>`;
+          break;
+        case 'calculator':
+          html = `<div class="fw-calc-display"><input type="text" id="fwCalcInput" readonly value="${fwCalcValue}"></div>
+            <div class="fw-calc-buttons">
+              <button onclick="fwAddCalc('C')">C</button><button onclick="fwAddCalc('%')">%</button><button onclick="fwAddCalc('÷')">÷</button><button onclick="fwAddCalc('×')">×</button>
+              <button onclick="fwAddCalc('7')">7</button><button onclick="fwAddCalc('8')">8</button><button onclick="fwAddCalc('9')">9</button><button onclick="fwAddCalc('-')">−</button>
+              <button onclick="fwAddCalc('4')">4</button><button onclick="fwAddCalc('5')">5</button><button onclick="fwAddCalc('6')">6</button><button onclick="fwAddCalc('+')">+</button>
+              <button onclick="fwAddCalc('1')">1</button><button onclick="fwAddCalc('2')">2</button><button onclick="fwAddCalc('3')">3</button><button class="fw-calc-equal" onclick="fwCalcResult()">=</button>
+              <button onclick="fwAddCalc('0')">0</button><button onclick="fwAddCalc('.')">.</button>
+            </div>`;
+          break;
+        case 'camera':
+          html = `<div class="fw-camera"><video id="fwCameraPreview" autoplay playsinline muted></video>
+            <div id="fwRecordTimer" class="fw-blink">● REC 00:00</div>
+            <canvas id="fwPhotoCanvas" style="display:none;"></canvas>
+            <div class="fw-cam-buttons"><button class="fw-cam-btn fw-cam-open" onclick="fwOpenCam()">OPEN</button><button class="fw-cam-btn fw-cam-switch" onclick="fwSwitchCam()">SWITCH</button><button class="fw-cam-btn fw-cam-photo" onclick="fwTakePhoto()">PHOTO</button><button class="fw-cam-btn fw-cam-record" onclick="fwStartRec()">REC</button><button class="fw-cam-btn fw-cam-stop" onclick="fwStopRec()">STOP</button></div></div>`;
+          break;
+        case 'youtube':
+          html = `<div class="fw-youtube-container"><iframe id="fwYoutubeIframe" src="https://www.youtube.com/embed/${fwYoutubeVideoId}?autoplay=1&rel=0&modestbranding=1" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>
+            <div class="fw-youtube-input"><input type="text" id="fwYoutubeInput" placeholder="URL atau ID video..."><button onclick="fwLoadYt()">▶ Putar</button></div>`;
+          setTimeout(() => { fwYoutubeIframe = document.getElementById('fwYoutubeIframe'); }, 500);
+          break;
+      }
+      fwWidgetContent.innerHTML = html;
+      if (type === 'stopwatch') {
+        const main = document.getElementById('fwStopwatchMain');
+        if (main) { const h = Math.floor(fwSwElapsed/3600000), m = Math.floor((fwSwElapsed%3600000)/60000), s = Math.floor((fwSwElapsed%60000)/1000); main.innerText = `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`; }
+      }
+    }
+
+    function fwLoadYt() {
+      const v = document.getElementById('fwYoutubeInput').value.trim();
+      let id = '';
+      const m1 = v.match(/[?&]v=([^&]+)/); if (m1) id = m1[1];
+      const m2 = v.match(/youtu\.be\/([^?&]+)/); if (m2) id = m2[1];
+      if (/^[a-zA-Z0-9_-]{11}$/.test(v)) id = v;
+      if (id) { fwYoutubeVideoId = id; const ifr = document.getElementById('fwYoutubeIframe'); if (ifr) ifr.src = `https://www.youtube.com/embed/${id}?autoplay=1&rel=0&modestbranding=1`; }
+    }
+
+    function fwUpdateSw() {
+      if (!fwSwIsRunning) return;
+      fwSwElapsed = Date.now() - fwSwStart;
+      const main = document.getElementById('fwStopwatchMain');
+      const msEl = document.getElementById('fwStopwatchMs');
+      if (main) { const h = Math.floor(fwSwElapsed/3600000), m = Math.floor((fwSwElapsed%3600000)/60000), s = Math.floor((fwSwElapsed%60000)/1000); main.innerText = `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`; }
+      if (msEl) msEl.innerText = '.' + String(fwSwElapsed%1000).padStart(3,'0');
+    }
+    function fwStartSw() { if (fwSwIsRunning) return; fwSwStart = Date.now() - fwSwElapsed; fwSwIsRunning = true; fwSwLastLap = fwSwElapsed; if (!fwSwInterval) fwSwInterval = setInterval(fwUpdateSw, 10); }
+    function fwStopSw() { fwSwIsRunning = false; if (fwSwInterval) { clearInterval(fwSwInterval); fwSwInterval = null; } }
+    function fwResetSw() { fwStopSw(); fwSwElapsed = 0; fwSwStart = 0; fwSwLapCount = 0; fwSwLastLap = 0; const m = document.getElementById('fwStopwatchMain'), ms = document.getElementById('fwStopwatchMs'), l = document.getElementById('fwLapList'); if (m) m.innerText = '00:00:00'; if (ms) ms.innerText = '.000'; if (l) l.innerHTML = ''; }
+    function fwLapSw() {
+      if (fwSwElapsed <= 0) return;
+      fwSwLapCount++;
+      const lap = fwSwElapsed - fwSwLastLap; fwSwLastLap = fwSwElapsed;
+      const str = `${String(Math.floor(lap/3600000)).padStart(2,'0')}:${String(Math.floor((lap%3600000)/60000)).padStart(2,'0')}:${String(Math.floor((lap%60000)/1000)).padStart(2,'0')}.${String(lap%1000).padStart(3,'0')}`;
+      const div = document.createElement('div'); div.className = 'fw-lap-item'; div.innerHTML = `<span>LAP ${fwSwLapCount}</span><span>${str}</span>`;
+      const l = document.getElementById('fwLapList'); if (l) l.prepend(div);
+    }
+
+    function fwAddCalc(v) {
+      const inp = document.getElementById('fwCalcInput'); if (!inp) return;
+      if (v === 'C') { fwCalcValue = ''; inp.value = ''; return; }
+      fwCalcValue += v; inp.value = fwCalcValue;
+    }
+    function fwCalcResult() {
+      const inp = document.getElementById('fwCalcInput'); if (!inp) return;
+      try {
+        let e = fwCalcValue.replace(/÷/g,'/').replace(/×/g,'*').replace(/([0-9.]+)\%/g, "($1/100)");
+        if (!/^[0-9+\-*/.()]*$/.test(e)) { inp.value = 'ERROR'; fwCalcValue = ''; return; }
+        const r = new Function(`return ${e}`)(); inp.value = isFinite(r) ? r : 'ERROR'; fwCalcValue = isFinite(r) ? String(r) : '';
+      } catch { inp.value = 'ERROR'; fwCalcValue = ''; }
+    }
+
+    async function fwOpenCam() {
+      try {
+        if (_fwCameraStream) _fwCameraStream.getTracks().forEach(t => t.stop());
+        _fwCameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: _fwFacingMode }, audio: true });
+        const v = document.getElementById('fwCameraPreview'); if (v) v.srcObject = _fwCameraStream;
+      } catch { alert('Camera tidak bisa dibuka'); }
+    }
+    async function fwSwitchCam() { _fwFacingMode = _fwFacingMode === 'environment' ? 'user' : 'environment'; await fwOpenCam(); }
+    function fwTakePhoto() {
+      const v = document.getElementById('fwCameraPreview'), c = document.getElementById('fwPhotoCanvas');
+      if (!v || !c) return;
+      c.width = v.videoWidth || 640; c.height = v.videoHeight || 480;
+      c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+      c.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'Photo_' + Date.now() + '.png'; a.click(); }, 'image/png');
+    }
+    function fwStartRec() {
+      if (!_fwCameraStream) { alert('Buka camera dulu'); return; }
+      _fwRecordChunks = []; _fwMediaRecorder = new MediaRecorder(_fwCameraStream);
+      _fwMediaRecorder.ondataavailable = e => { if (e.data.size > 0) _fwRecordChunks.push(e.data); };
+      _fwMediaRecorder.onstop = () => { const b = new Blob(_fwRecordChunks, { type: 'video/webm' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'Record_' + Date.now() + '.webm'; a.click(); };
+      _fwMediaRecorder.start();
+      const t = document.getElementById('fwRecordTimer'); if (t) { t.style.display = 'block'; _fwRecordDuration = 0; }
+      if (_fwRecordInterval) clearInterval(_fwRecordInterval);
+      _fwRecordInterval = setInterval(() => { _fwRecordDuration++; const tt = document.getElementById('fwRecordTimer'); if (tt) tt.innerText = `● REC ${String(Math.floor(_fwRecordDuration/60)).padStart(2,'0')}:${String(_fwRecordDuration%60).padStart(2,'0')}`; }, 1000);
+    }
+    function fwStopRec() { if (_fwMediaRecorder && _fwMediaRecorder.state !== 'inactive') _fwMediaRecorder.stop(); if (_fwRecordInterval) { clearInterval(_fwRecordInterval); _fwRecordInterval = null; } const t = document.getElementById('fwRecordTimer'); if (t) t.style.display = 'none'; }
+
+    // WIDGET DRAG
+    fwHandle.addEventListener('mousedown', e => {
+      if (e.target.closest('.fw-controls')) return;
+      fwIsDragging = true; const r = fw.getBoundingClientRect();
+      fwStartLeft = r.left; fwStartTop = r.top; fwDragStartX = e.clientX; fwDragStartY = e.clientY;
+      fw.classList.add('dragging');
+      document.addEventListener('mousemove', fwDragMove); document.addEventListener('mouseup', fwDragEnd);
+      e.preventDefault();
+    });
+    function fwDragMove(e) {
+      if (!fwIsDragging) return;
+      fw.style.left = Math.max(10, Math.min(window.innerWidth - fw.offsetWidth - 10, fwStartLeft + e.clientX - fwDragStartX)) + 'px';
+      fw.style.top = Math.max(10, Math.min(window.innerHeight - fw.offsetHeight - 10, fwStartTop + e.clientY - fwDragStartY)) + 'px';
+      fw.style.transform = 'none';
+    }
+    function fwDragEnd() { fwIsDragging = false; fw.classList.remove('dragging'); document.removeEventListener('mousemove', fwDragMove); document.removeEventListener('mouseup', fwDragEnd); }
+    fwResizeEl.addEventListener('mousedown', e => {
+      fwIsResizing = true; const r = fw.getBoundingClientRect();
+      fwStartWidth = r.width; fwStartHeight = r.height; fwResizeStartX = e.clientX; fwResizeStartY = e.clientY;
+      fw.classList.add('dragging');
+      document.addEventListener('mousemove', fwResizeMove); document.addEventListener('mouseup', fwResizeEnd);
+      e.preventDefault(); e.stopPropagation();
+    });
+    function fwResizeMove(e) {
+      if (!fwIsResizing) return;
+      fw.style.width = Math.max(300, Math.min(window.innerWidth*0.94, fwStartWidth + e.clientX - fwResizeStartX)) + 'px';
+      fw.style.height = Math.max(100, Math.min(window.innerHeight*0.85, fwStartHeight + e.clientY - fwResizeStartY)) + 'px';
+    }
+    function fwResizeEnd() { fwIsResizing = false; fw.classList.remove('dragging'); document.removeEventListener('mousemove', fwResizeMove); document.removeEventListener('mouseup', fwResizeEnd); }
+    function toggleFloatingWidget() {
+      const btn = document.getElementById('fwToggleBtn');
+      if (fwVisible) { fw.style.display = 'none'; btn.classList.add('active'); fwVisible = false; }
+      else { fw.style.display = 'flex'; btn.classList.remove('active'); fwVisible = true; fwBackToMenu(); }
+    }
+    function closeFloatingWidget() { fw.style.display = 'none'; document.getElementById('fwToggleBtn').classList.add('active'); fwVisible = false; if (_fwCameraStream) { _fwCameraStream.getTracks().forEach(t => t.stop()); _fwCameraStream = null; } }
+
+    // =======================================================
+    // INIT
+    // =======================================================
+    (function init() {
+      if (currentType) {
+        document.getElementById('chartTitle').innerText = currentType.toUpperCase();
+        document.getElementById('typeName').value = currentType;
+      }
+      renderTable();
+      renderNativeChart();
+      setTimeout(renderLayout, 50);
+    })();
+
+    // PWA
+    (function() {
+      const m = { short_name: "PE Analysis", name: "Process Engineering", icons: [{ src: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", type: "image/png", sizes: "512x512", purpose: "any maskable" }], start_url: window.location.href, background_color: "#e0e7ff", theme_color: "#1e3a8a", display: "standalone", orientation: "portrait" };
+      document.getElementById('pwaManifest').setAttribute('href', URL.createObjectURL(new Blob([JSON.stringify(m)], { type: 'application/json' })));
+    })();
+  </script>
+</body>
+</html>
