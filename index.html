@@ -2,12 +2,12 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Process Engineering - Smart Assembly Layout</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-  
+
   <style>
-    * { box-sizing: border-box; font-family: Arial, sans-serif; user-select: none; }
+    * { box-sizing: border-box; font-family: Arial, sans-serif; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
     body { margin: 0; padding: 60px 20px; background: #e0e7ff; color: #1e293b; }
 
     .marquee-container {
@@ -52,13 +52,13 @@
     .layout-editor-area {
       position: relative; width: 100%; height: 550px;
       background-color: #f1f5f9;
-      background-image: 
+      background-image:
         linear-gradient(#e2e8f0 1px, transparent 1px),
         linear-gradient(90deg, #e2e8f0 1px, transparent 1px);
       background-size: 20px 20px;
       border: 2px solid #94a3b8; border-radius: 12px;
       overflow: auto; margin-bottom: 15px; cursor: default;
-      position: relative;
+      -webkit-overflow-scrolling: touch;
     }
     #layoutContentWrapper {
       position: relative; min-width: 100%; min-height: 100%;
@@ -84,6 +84,7 @@
       padding: 4px;
       line-height: 1.15;
       overflow: hidden;
+      touch-action: none; /* penting agar drag tidak scroll halaman */
     }
     .layout-object:active { cursor: grabbing; }
     .layout-object.selected { box-shadow: 0 0 0 3px #2563eb, 0 8px 20px rgba(0,0,0,0.3); z-index: 15; }
@@ -137,7 +138,6 @@
       border-radius: 4px;
     }
     .obj-conveyor.animating { animation: moveConveyor 2s linear infinite; }
-/* Durasi aktual di-override via inline style dari JS (item.speed) */
     .obj-conveyor.animating .conveyor-belt-label {
       background: rgba(0,0,0,0.6); padding: 2px 8px; border-radius: 4px;
       font-size: 10px; font-weight: bold; white-space: nowrap;
@@ -147,14 +147,14 @@
       100% { background-position: 0% 0; }
     }
 
-    /* Resize handle */
+    /* Resize handle - diperbesar untuk jari */
     .resize-handle {
-      position: absolute; width: 18px; height: 18px;
-      background: #10b981; border: 2px solid white;
-      border-radius: 50%; bottom: -9px; right: -9px;
+      position: absolute; width: 28px; height: 28px;
+      background: #10b981; border: 3px solid white;
+      border-radius: 50%; bottom: -14px; right: -14px;
       cursor: nwse-resize; z-index: 30;
       display: none;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.4);
       touch-action: none;
     }
     .layout-object.edit-mode .resize-handle { display: block; }
@@ -186,7 +186,7 @@
       background: white; border-radius: 14px;
       box-shadow: 0 20px 60px rgba(0,0,0,0.35);
       border: 2px solid #1e3a8a;
-      padding: 0; width: 280px;
+      padding: 0; width: 280px; max-width: 92vw;
       display: none; flex-direction: column;
       overflow: hidden;
     }
@@ -196,6 +196,7 @@
       color: white; padding: 12px 14px;
       display: flex; justify-content: space-between; align-items: center;
       cursor: grab; font-weight: 700; font-size: 13px;
+      touch-action: none;
     }
     .pop-header:active { cursor: grabbing; }
     .pop-header .pop-close {
@@ -283,7 +284,7 @@
     .fw-controls button:hover { background: #f1f5f9; color: #1e293b; }
     .fw-controls .fw-close:hover { background: #fee2e2; color: #ef4444; }
     .fw-content { flex: 1; overflow-y: auto; overflow-x: hidden; }
-    .fw-resize-handle { position: absolute; bottom: 6px; right: 6px; width: 20px; height: 20px; cursor: nwse-resize; display: flex; align-items: center; justify-content: center; color: #94a3b8; font-size: 16px; opacity: 0.4; }
+    .fw-resize-handle { position: absolute; bottom: 6px; right: 6px; width: 20px; height: 20px; cursor: nwse-resize; display: flex; align-items: center; justify-content: center; color: #94a3b8; font-size: 16px; opacity: 0.4; touch-action: none; }
     .fw-resize-handle:hover { opacity: 1; color: #1e3a8a; }
     .fw-menu-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 4px 0; }
     .fw-menu-item { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 4px; border-radius: 14px; background: transparent; border: none; cursor: pointer; transition: all 0.2s ease; color: #1e293b; font-family: inherit; }
@@ -345,6 +346,14 @@
     #fwToggleBtn { position: fixed; bottom: 30px; right: 30px; width: 60px; height: 60px; border-radius: 50%; background: linear-gradient(135deg,#1e3a8a,#2563eb); color: white; border: none; box-shadow: 0 8px 32px rgba(30,58,138,0.5); font-size: 28px; cursor: pointer; z-index: 99998; display: flex; align-items: center; justify-content: center; }
     #fwToggleBtn.active { background: linear-gradient(135deg,#dc2626,#ef4444); transform: rotate(90deg); }
     .original-widgets { display: none !important; }
+
+    @media (max-width: 600px) {
+      body { padding: 55px 10px; }
+      .card { padding: 16px; }
+      .layout-editor-area { height: 420px; }
+      .custom-chart-wrapper { gap: 15px; }
+      .bar-group { width: 36px; }
+    }
   </style>
   <link rel="manifest" id="pwaManifest">
 </head>
@@ -405,7 +414,7 @@
 
       <div style="margin-top: 40px;">
         <h3 style="color: #1e3a8a; margin-bottom: 15px;">🏭 Interactive Assembly Layout</h3>
-        
+
         <div class="layout-controls">
           <div class="control-group">
             <button class="btn-spawn-meja" onclick="spawnObject('meja')">+ Meja</button>
@@ -425,12 +434,13 @@
               Layout kosong.<br>
               Klik <b>+ Meja</b>, <b>+ Chute</b>, <b>+ Palet</b>, atau <b>+ Conveyor</b> untuk menambah object.<br>
               <br>
-              <b>Cara edit:</b> Double-click object untuk resize. Klik sekali untuk buka setting popup.
+              <b>HP:</b> Tap 1x = setting · Double-tap = resize · Drag = pindah<br>
+              <b>PC:</b> Klik 1x = setting · Double-click = resize · Drag = pindah
             </div>
           </div>
         </div>
         <div style="text-align:center; font-size:12px; color:#64748b; margin-top:5px;">
-          <b>Tips:</b> Double-click untuk resize · Klik sekali untuk setting · Drag untuk pindah · OP/QC otomatis dari tabel PE
+          <b>Tips:</b> Tap 1x / klik untuk setting · Double-tap / double-click untuk resize · Drag untuk pindah
         </div>
       </div>
 
@@ -604,13 +614,11 @@
 
       wrapper.querySelectorAll('.layout-object').forEach(el => el.remove());
 
-      // Manual objects
       layoutItems.forEach(item => {
         if (String(item.id).startsWith('auto-')) return;
         createObjectElement(wrapper, item);
       });
 
-      // Auto objects OP/QC from dataList
       dataList.forEach((dataItem, index) => {
         const autoId = 'auto-' + index;
         let saved = layoutItems.find(i => String(i.id) === autoId);
@@ -628,7 +636,6 @@
           };
           layoutItems.push(saved);
         } else {
-          // Update station & maxTime in case data changed
           saved.station = dataItem.station;
           saved.maxTime = dataItem.biggest;
           saved.type = dataItem.stationType === 'QC' ? 'qc' : 'op';
@@ -636,7 +643,6 @@
         createObjectElement(wrapper, saved);
       });
 
-      // Empty hint
       const hint = document.getElementById('emptyHint');
       if (hint) {
         const hasItems = layoutItems.length > 0 || dataList.length > 0;
@@ -666,18 +672,16 @@
       el.style.transform = `rotate(${rot}deg)`;
       el.style.transformOrigin = 'center center';
 
-      // Isi object
       let innerHTML = '<div class="obj-inner">';
       if (item.type === 'conveyor') {
-  if (item.animating !== false) {
-    el.classList.add('animating');
-    // Set durasi animasi dari speed (semakin besar speed, semakin cepat)
-    const speed = parseFloat(item.speed) || 0.5;
-    const duration = Math.max(0.3, 1 / speed); // clamp minimal 0.3s
-    el.style.animationDuration = duration + 's';
-  }
-  innerHTML += `<div class="conveyor-belt-label">CONVEYOR</div>`;
-}else {
+        if (item.animating !== false) {
+          el.classList.add('animating');
+          const speed = parseFloat(item.speed) || 0.5;
+          const duration = Math.max(0.3, 1 / speed);
+          el.style.animationDuration = duration + 's';
+        }
+        innerHTML += `<div class="conveyor-belt-label">CONVEYOR</div>`;
+      } else {
         const labelMap = { meja: 'MEJA', chute: 'CHUTE', palet: 'PALET', op: 'OP', qc: 'QC' };
         let label = labelMap[item.type] || item.type.toUpperCase();
         let sub = '';
@@ -692,27 +696,62 @@
       innerHTML += '</div>';
       el.innerHTML = innerHTML;
 
-      // Resize handle (untuk semua kecuali op/qc)
       if (item.type !== 'op' && item.type !== 'qc') {
         const handle = document.createElement('div');
         handle.className = 'resize-handle';
         handle.dataset.id = item.id;
         handle.addEventListener('mousedown', startResizeMouse);
-        handle.addEventListener('touchstart', startResizeTouch, {passive: false});
+        handle.addEventListener('touchstart', startResizeTouch, { passive: false });
         el.appendChild(handle);
       }
 
-      // Events
+      // === EVENT BINDING (mobile-friendly) ===
       el.addEventListener('mousedown', startDragMouse);
-      el.addEventListener('touchstart', startDragTouch, {passive: false});
-      el.addEventListener('dblclick', (e) => { e.stopPropagation(); enterEditMode(item.id); });
-      el.addEventListener('click', (e) => { e.stopPropagation(); if (!isDragJustHappened) openSettingPopup(item.id); });
-
-      // Restore selected / edit mode
-      if (selectedObjId === item.id) el.classList.add('selected');
-      if (editModeObjId === item.id) el.classList.add('edit-mode');
+      el.addEventListener('touchstart', startDragTouch, { passive: false });
+      el.addEventListener('pointerdown', onObjectPointerDown);
 
       parent.appendChild(el);
+
+      if (selectedObjId === item.id) el.classList.add('selected');
+      if (editModeObjId === item.id) el.classList.add('edit-mode');
+    }
+
+    // =======================================================
+    // TAP / DOUBLE-TAP DETECTION (works on mobile & desktop)
+    // =======================================================
+    let _tapTimer = null;
+    let _lastTapId = null;
+    let _lastTapTime = 0;
+
+    function onObjectPointerDown(e) {
+      // Only handle touch/pen here; mouse handled by click/dblclick below
+      if (e.pointerType === 'mouse') return;
+      const el = e.currentTarget;
+      const id = el.dataset.id;
+      if (!id) return;
+
+      // If pointer is on resize handle, don't trigger tap logic
+      if (e.target.classList.contains('resize-handle')) return;
+
+      // If already dragging, ignore
+      if (isDragJustHappened) return;
+
+      const now = Date.now();
+      const isDouble = (_lastTapId === id) && (now - _lastTapTime < 320);
+
+      if (isDouble) {
+        clearTimeout(_tapTimer);
+        _lastTapId = null;
+        _lastTapTime = 0;
+        if (typeof enterEditMode === 'function') enterEditMode(id);
+      } else {
+        _lastTapId = id;
+        _lastTapTime = now;
+        _tapTimer = setTimeout(() => {
+          if (!isDragJustHappened) openSettingPopup(id);
+          _lastTapId = null;
+        }, 320);
+      }
     }
 
     // =======================================================
@@ -720,6 +759,7 @@
     // =======================================================
     let dragActive = null;
     let dragOffsetX = 0, dragOffsetY = 0;
+    let dragStartX0 = 0, dragStartY0 = 0;
     let isDragJustHappened = false;
     let dragStartTime = 0;
 
@@ -730,11 +770,10 @@
       isDragJustHappened = false;
       dragStartTime = Date.now();
       const rect = el.getBoundingClientRect();
-      const canvasRect = document.getElementById('layoutCanvas').getBoundingClientRect();
-      const scrollLeft = document.getElementById('layoutCanvas').scrollLeft;
-      const scrollTop = document.getElementById('layoutCanvas').scrollTop;
       dragOffsetX = e.clientX - rect.left;
       dragOffsetY = e.clientY - rect.top;
+      dragStartX0 = e.clientX;
+      dragStartY0 = e.clientY;
       document.addEventListener('mousemove', onDragMouse);
       document.addEventListener('mouseup', endDragMouse);
       e.preventDefault();
@@ -750,19 +789,32 @@
       const rect = el.getBoundingClientRect();
       dragOffsetX = touch.clientX - rect.left;
       dragOffsetY = touch.clientY - rect.top;
-      document.addEventListener('touchmove', onDragTouch, {passive: false});
+      dragStartX0 = touch.clientX;
+      dragStartY0 = touch.clientY;
+      document.addEventListener('touchmove', onDragTouch, { passive: false });
       document.addEventListener('touchend', endDragTouch);
-      e.preventDefault();
+      document.addEventListener('touchcancel', endDragTouch);
+      // NOTE: do NOT preventDefault here — it would block tap/click
     }
 
     function onDragMouse(e) {
       if (!dragActive) return;
+      const dx = Math.abs(e.clientX - dragStartX0);
+      const dy = Math.abs(e.clientY - dragStartY0);
+      if (dx > 4 || dy > 4) isDragJustHappened = true;
       moveDraggedObject(e.clientX, e.clientY);
     }
+
     function onDragTouch(e) {
       if (!dragActive) return;
-      moveDraggedObject(e.touches[0].clientX, e.touches[0].clientY);
-      e.preventDefault();
+      const t = e.touches[0];
+      const dx = Math.abs(t.clientX - dragStartX0);
+      const dy = Math.abs(t.clientY - dragStartY0);
+      if (dx > 6 || dy > 6) {
+        isDragJustHappened = true;
+        moveDraggedObject(t.clientX, t.clientY);
+        e.preventDefault(); // only block scroll when actually dragging
+      }
     }
 
     function moveDraggedObject(clientX, clientY) {
@@ -779,10 +831,6 @@
 
       dragActive.style.left = newX + 'px';
       dragActive.style.top = newY + 'px';
-      if (Math.abs(clientX - (dragOffsetX + canvasRect.left - scrollLeft)) > 5 ||
-          Math.abs(clientY - (dragOffsetY + canvasRect.top - scrollTop)) > 5) {
-        isDragJustHappened = true;
-      }
     }
 
     function endDragMouse() {
@@ -800,6 +848,7 @@
       document.removeEventListener('mousemove', onDragMouse);
       document.removeEventListener('mouseup', endDragMouse);
     }
+
     function endDragTouch() {
       if (dragActive) {
         const id = dragActive.dataset.id;
@@ -814,10 +863,30 @@
       dragActive = null;
       document.removeEventListener('touchmove', onDragTouch);
       document.removeEventListener('touchend', endDragTouch);
+      document.removeEventListener('touchcancel', endDragTouch);
     }
 
+    // Desktop: click / dblclick handlers (added after object creation via delegation)
+    document.addEventListener('click', (e) => {
+      const obj = e.target.closest('.layout-object');
+      if (!obj) return;
+      if (e.target.classList.contains('resize-handle')) return;
+      if (isDragJustHappened) { isDragJustHappened = false; return; }
+      // Only for mouse — touch uses pointerdown tap detection
+      if (e.pointerType === 'touch') return;
+      openSettingPopup(obj.dataset.id);
+    });
+
+    document.addEventListener('dblclick', (e) => {
+      const obj = e.target.closest('.layout-object');
+      if (!obj) return;
+      if (e.target.classList.contains('resize-handle')) return;
+      if (isDragJustHappened) return;
+      enterEditMode(obj.dataset.id);
+    });
+
     // =======================================================
-    // RESIZE OBJECT (via double-click handle)
+    // RESIZE OBJECT
     // =======================================================
     let resizeActive = null;
     let resizeStartX = 0, resizeStartY = 0;
@@ -845,8 +914,10 @@
       resizeStartY = touch.clientY;
       resizeStartW = parseInt(el.style.width) || 60;
       resizeStartH = parseInt(el.style.height) || 60;
-      document.addEventListener('touchmove', onResizeTouch, {passive: false});
+      document.addEventListener('touchmove', onResizeTouch, { passive: false });
       document.addEventListener('touchend', endResizeTouch);
+      document.addEventListener('touchcancel', endResizeTouch);
+      // preventDefault to stop scrolling while resizing
       e.preventDefault();
     }
 
@@ -854,6 +925,7 @@
       if (!resizeActive) return;
       applyResize(e.clientX, e.clientY);
     }
+
     function onResizeTouch(e) {
       if (!resizeActive) return;
       applyResize(e.touches[0].clientX, e.touches[0].clientY);
@@ -883,6 +955,7 @@
       document.removeEventListener('mousemove', onResizeMouse);
       document.removeEventListener('mouseup', endResizeMouse);
     }
+
     function endResizeTouch() {
       if (resizeActive) {
         const id = resizeActive.dataset.id;
@@ -896,10 +969,11 @@
       resizeActive = null;
       document.removeEventListener('touchmove', onResizeTouch);
       document.removeEventListener('touchend', endResizeTouch);
+      document.removeEventListener('touchcancel', endResizeTouch);
     }
 
     // =======================================================
-    // EDIT MODE (double click)
+    // EDIT MODE
     // =======================================================
     function enterEditMode(id) {
       const item = layoutItems.find(i => String(i.id) === String(id));
@@ -969,23 +1043,21 @@
       popBody.innerHTML = bodyHTML;
       popActions.innerHTML = actionsHTML;
 
-      // Bind change events
       const speedInput = document.getElementById('popSpeed');
-if (speedInput) {
-  speedInput.addEventListener('input', () => {
-    const item2 = layoutItems.find(i => String(i.id) === String(popupOpenForId));
-    if (item2) { 
-      item2.speed = parseFloat(speedInput.value) || 0.5; 
-      saveToStorage();
-      // LIVE UPDATE: apply langsung ke element conveyor yang ada
-      const el = document.querySelector(`.layout-object[data-id="${item2.id}"]`);
-      if (el && item2.animating !== false) {
-        const duration = Math.max(0.3, 1 / item2.speed);
-        el.style.animationDuration = duration + 's';
+      if (speedInput) {
+        speedInput.addEventListener('input', () => {
+          const item2 = layoutItems.find(i => String(i.id) === String(popupOpenForId));
+          if (item2) {
+            item2.speed = parseFloat(speedInput.value) || 0.5;
+            saveToStorage();
+            const el = document.querySelector(`.layout-object[data-id="${item2.id}"]`);
+            if (el && item2.animating !== false) {
+              const duration = Math.max(0.3, 1 / item2.speed);
+              el.style.animationDuration = duration + 's';
+            }
+          }
+        });
       }
-    }
-  });
-}
       const animInput = document.getElementById('popAnim');
       if (animInput) {
         animInput.addEventListener('change', () => {
@@ -998,8 +1070,6 @@ if (speedInput) {
         });
       }
 
-      // Show popup near center of viewport (or user's last position)
-      const rect = settingPopup.getBoundingClientRect();
       settingPopup.classList.add('show');
       if (!settingPopup.style.left || settingPopup.style.left === '0px') {
         settingPopup.style.left = Math.max(10, (window.innerWidth - 280) / 2) + 'px';
@@ -1024,7 +1094,6 @@ if (speedInput) {
       const item = layoutItems.find(i => String(i.id) === String(popupOpenForId));
       if (!item) return;
       item.rotation = (item.rotation + 90) % 360;
-      // Tukar width/height otomatis saat 90/270
       if (item.rotation === 90 || item.rotation === 270) {
         const tmp = item.width;
         item.width = item.height;
@@ -1032,7 +1101,6 @@ if (speedInput) {
       }
       saveToStorage();
       renderLayout();
-      // Re-open popup to refresh info
       openSettingPopup(item.id);
     }
 
@@ -1048,15 +1116,25 @@ if (speedInput) {
       renderLayout();
     }
 
-    // Drag popup by header
+    // Drag popup by header — mouse + touch
     (function initPopupDrag() {
       let dragging = false, sx = 0, sy = 0, ox = 0, oy = 0;
-      popHeader.addEventListener('mousedown', (e) => {
-        if (e.target.closest('.pop-close')) return;
+
+      function start(clientX, clientY) {
         dragging = true;
-        sx = e.clientX; sy = e.clientY;
+        sx = clientX; sy = clientY;
         ox = parseInt(settingPopup.style.left) || 0;
         oy = parseInt(settingPopup.style.top) || 0;
+      }
+      function move(clientX, clientY) {
+        if (!dragging) return;
+        settingPopup.style.left = (ox + clientX - sx) + 'px';
+        settingPopup.style.top = (oy + clientY - sy) + 'px';
+      }
+
+      popHeader.addEventListener('mousedown', (e) => {
+        if (e.target.closest('.pop-close')) return;
+        start(e.clientX, e.clientY);
         document.addEventListener('mousemove', onMove);
         document.addEventListener('mouseup', onUp);
         e.preventDefault();
@@ -1064,26 +1142,14 @@ if (speedInput) {
       popHeader.addEventListener('touchstart', (e) => {
         if (e.target.closest('.pop-close')) return;
         const t = e.touches[0];
-        dragging = true;
-        sx = t.clientX; sy = t.clientY;
-        ox = parseInt(settingPopup.style.left) || 0;
-        oy = parseInt(settingPopup.style.top) || 0;
-        document.addEventListener('touchmove', onMoveT, {passive:false});
+        start(t.clientX, t.clientY);
+        document.addEventListener('touchmove', onMoveT, { passive: false });
         document.addEventListener('touchend', onUpT);
-        e.preventDefault();
-      });
-      function onMove(e) {
-        if (!dragging) return;
-        settingPopup.style.left = (ox + e.clientX - sx) + 'px';
-        settingPopup.style.top = (oy + e.clientY - sy) + 'px';
-      }
-      function onMoveT(e) {
-        if (!dragging) return;
-        const t = e.touches[0];
-        settingPopup.style.left = (ox + t.clientX - sx) + 'px';
-        settingPopup.style.top = (oy + t.clientY - sy) + 'px';
-        e.preventDefault();
-      }
+        document.addEventListener('touchcancel', onUpT);
+      }, { passive: true });
+
+      function onMove(e) { move(e.clientX, e.clientY); }
+      function onMoveT(e) { const t = e.touches[0]; move(t.clientX, t.clientY); e.preventDefault(); }
       function onUp() {
         dragging = false;
         document.removeEventListener('mousemove', onMove);
@@ -1093,19 +1159,21 @@ if (speedInput) {
         dragging = false;
         document.removeEventListener('touchmove', onMoveT);
         document.removeEventListener('touchend', onUpT);
+        document.removeEventListener('touchcancel', onUpT);
       }
     })();
 
-    // Close popup on outside click
-    document.addEventListener('click', (e) => {
+    // Close popup on outside tap/click
+    document.addEventListener('pointerdown', (e) => {
       if (!settingPopup.classList.contains('show')) return;
       if (settingPopup.contains(e.target)) return;
       if (e.target.closest('.layout-object')) return;
+      if (e.target.closest('.resize-handle')) return;
       closeSettingPopup();
-    });
+    }, true);
 
-    // Exit edit mode on outside click
-    document.addEventListener('mousedown', (e) => {
+    // Exit edit mode on outside tap/click
+    document.addEventListener('pointerdown', (e) => {
       if (!editModeObjId) return;
       const target = e.target.closest('.layout-object');
       const isHandle = e.target.classList.contains('resize-handle');
@@ -1114,7 +1182,7 @@ if (speedInput) {
       } else if (target && String(target.dataset.id) !== String(editModeObjId)) {
         exitEditMode();
       }
-    });
+    }, true);
 
     // =======================================================
     // RESET & DOWNLOAD
@@ -1130,7 +1198,6 @@ if (speedInput) {
       const wrapper = document.getElementById('layoutContentWrapper');
       if (!wrapper) { alert('Layout belum siap'); return; }
 
-      // Hitung ukuran konten sebenarnya
       let maxX = 600, maxY = 400;
       layoutItems.forEach(item => {
         const r = item.rotation || 0;
@@ -1147,7 +1214,7 @@ if (speedInput) {
       clone.style.width = maxX + 'px';
       clone.style.height = maxY + 'px';
       clone.style.background = '#f1f5f9';
-      clone.style.backgroundImage = 
+      clone.style.backgroundImage =
         'linear-gradient(#e2e8f0 1px, transparent 1px),' +
         'linear-gradient(90deg, #e2e8f0 1px, transparent 1px)';
       clone.style.backgroundSize = '20px 20px';
@@ -1161,12 +1228,10 @@ if (speedInput) {
       inner.style.height = maxY + 'px';
       inner.style.transform = 'none';
 
-      // Freeze conveyor animations
       inner.querySelectorAll('.obj-conveyor').forEach(el => {
         el.style.animation = 'none';
         el.style.backgroundPosition = '0 0';
       });
-      // Remove resize handles & edit indicators
       inner.querySelectorAll('.resize-handle').forEach(el => el.remove());
       inner.querySelectorAll('.edit-mode, .selected').forEach(el => {
         el.classList.remove('edit-mode');
@@ -1580,7 +1645,7 @@ if (speedInput) {
     }
     function fwStopRec() { if (_fwMediaRecorder && _fwMediaRecorder.state !== 'inactive') _fwMediaRecorder.stop(); if (_fwRecordInterval) { clearInterval(_fwRecordInterval); _fwRecordInterval = null; } const t = document.getElementById('fwRecordTimer'); if (t) t.style.display = 'none'; }
 
-    // WIDGET DRAG
+    // WIDGET DRAG (mouse)
     fwHandle.addEventListener('mousedown', e => {
       if (e.target.closest('.fw-controls')) return;
       fwIsDragging = true; const r = fw.getBoundingClientRect();
@@ -1589,13 +1654,34 @@ if (speedInput) {
       document.addEventListener('mousemove', fwDragMove); document.addEventListener('mouseup', fwDragEnd);
       e.preventDefault();
     });
+    // WIDGET DRAG (touch)
+    fwHandle.addEventListener('touchstart', e => {
+      if (e.target.closest('.fw-controls')) return;
+      const t = e.touches[0];
+      fwIsDragging = true; const r = fw.getBoundingClientRect();
+      fwStartLeft = r.left; fwStartTop = r.top; fwDragStartX = t.clientX; fwDragStartY = t.clientY;
+      fw.classList.add('dragging');
+      document.addEventListener('touchmove', fwDragMoveT, { passive: false });
+      document.addEventListener('touchend', fwDragEndT);
+      document.addEventListener('touchcancel', fwDragEndT);
+    }, { passive: true });
     function fwDragMove(e) {
       if (!fwIsDragging) return;
       fw.style.left = Math.max(10, Math.min(window.innerWidth - fw.offsetWidth - 10, fwStartLeft + e.clientX - fwDragStartX)) + 'px';
       fw.style.top = Math.max(10, Math.min(window.innerHeight - fw.offsetHeight - 10, fwStartTop + e.clientY - fwDragStartY)) + 'px';
       fw.style.transform = 'none';
     }
+    function fwDragMoveT(e) {
+      if (!fwIsDragging) return;
+      const t = e.touches[0];
+      fw.style.left = Math.max(10, Math.min(window.innerWidth - fw.offsetWidth - 10, fwStartLeft + t.clientX - fwDragStartX)) + 'px';
+      fw.style.top = Math.max(10, Math.min(window.innerHeight - fw.offsetHeight - 10, fwStartTop + t.clientY - fwDragStartY)) + 'px';
+      fw.style.transform = 'none';
+      e.preventDefault();
+    }
     function fwDragEnd() { fwIsDragging = false; fw.classList.remove('dragging'); document.removeEventListener('mousemove', fwDragMove); document.removeEventListener('mouseup', fwDragEnd); }
+    function fwDragEndT() { fwIsDragging = false; fw.classList.remove('dragging'); document.removeEventListener('touchmove', fwDragMoveT); document.removeEventListener('touchend', fwDragEndT); document.removeEventListener('touchcancel', fwDragEndT); }
+
     fwResizeEl.addEventListener('mousedown', e => {
       fwIsResizing = true; const r = fw.getBoundingClientRect();
       fwStartWidth = r.width; fwStartHeight = r.height; fwResizeStartX = e.clientX; fwResizeStartY = e.clientY;
@@ -1603,12 +1689,31 @@ if (speedInput) {
       document.addEventListener('mousemove', fwResizeMove); document.addEventListener('mouseup', fwResizeEnd);
       e.preventDefault(); e.stopPropagation();
     });
+    fwResizeEl.addEventListener('touchstart', e => {
+      const t = e.touches[0];
+      fwIsResizing = true; const r = fw.getBoundingClientRect();
+      fwStartWidth = r.width; fwStartHeight = r.height; fwResizeStartX = t.clientX; fwResizeStartY = t.clientY;
+      fw.classList.add('dragging');
+      document.addEventListener('touchmove', fwResizeMoveT, { passive: false });
+      document.addEventListener('touchend', fwResizeEndT);
+      document.addEventListener('touchcancel', fwResizeEndT);
+      e.stopPropagation();
+    }, { passive: true });
     function fwResizeMove(e) {
       if (!fwIsResizing) return;
       fw.style.width = Math.max(300, Math.min(window.innerWidth*0.94, fwStartWidth + e.clientX - fwResizeStartX)) + 'px';
       fw.style.height = Math.max(100, Math.min(window.innerHeight*0.85, fwStartHeight + e.clientY - fwResizeStartY)) + 'px';
     }
+    function fwResizeMoveT(e) {
+      if (!fwIsResizing) return;
+      const t = e.touches[0];
+      fw.style.width = Math.max(300, Math.min(window.innerWidth*0.94, fwStartWidth + t.clientX - fwResizeStartX)) + 'px';
+      fw.style.height = Math.max(100, Math.min(window.innerHeight*0.85, fwStartHeight + t.clientY - fwResizeStartY)) + 'px';
+      e.preventDefault();
+    }
     function fwResizeEnd() { fwIsResizing = false; fw.classList.remove('dragging'); document.removeEventListener('mousemove', fwResizeMove); document.removeEventListener('mouseup', fwResizeEnd); }
+    function fwResizeEndT() { fwIsResizing = false; fw.classList.remove('dragging'); document.removeEventListener('touchmove', fwResizeMoveT); document.removeEventListener('touchend', fwResizeEndT); document.removeEventListener('touchcancel', fwResizeEndT); }
+
     function toggleFloatingWidget() {
       const btn = document.getElementById('fwToggleBtn');
       if (fwVisible) { fw.style.display = 'none'; btn.classList.add('active'); fwVisible = false; }
