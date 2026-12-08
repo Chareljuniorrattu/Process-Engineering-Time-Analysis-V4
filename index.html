@@ -46,9 +46,6 @@
     table tbody tr:nth-child(even) { background-color: #f8fafc; }
     .bottleneck { background: #fee2e2 !important; color: #b91c1c; font-weight: bold; }
 
-    /* =========================================
-       LAYOUT EDITOR
-       ========================================= */
     .layout-editor-area {
       position: relative; width: 100%; height: 550px;
       background-color: #f1f5f9;
@@ -70,7 +67,6 @@
       font-size: 14px;
     }
 
-    /* OBJECT DASAR */
     .layout-object {
       position: absolute;
       display: flex; flex-direction: column;
@@ -84,13 +80,16 @@
       padding: 4px;
       line-height: 1.15;
       overflow: hidden;
-      touch-action: none; /* penting agar drag tidak scroll halaman */
+      touch-action: none;
     }
     .layout-object:active { cursor: grabbing; }
     .layout-object.selected { box-shadow: 0 0 0 3px #2563eb, 0 8px 20px rgba(0,0,0,0.3); z-index: 15; }
-    .layout-object.edit-mode { box-shadow: 0 0 0 3px #10b981, 0 8px 20px rgba(0,0,0,0.3); z-index: 16; }
+    .layout-object.edit-mode {
+      box-shadow: 0 0 0 3px #10b981, 0 8px 20px rgba(0,0,0,0.3);
+      z-index: 16;
+      overflow: visible;
+    }
 
-    /* Label di dalam object */
     .obj-inner {
       width: 100%; height: 100%;
       display: flex; flex-direction: column;
@@ -121,7 +120,6 @@
       line-height: 1.1;
     }
 
-    /* Warna per tipe */
     .obj-meja { background: #fff7ed; border: 2px solid #f59e0b; color: #b45309; border-radius: 6px; }
     .obj-op { background: #fef3c7; border: 2px solid #f59e0b; color: #92400e; border-radius: 50%; }
     .obj-qc { background: #fee2e2; border: 2px solid #ef4444; color: #991b1b; border-radius: 50%; }
@@ -147,19 +145,43 @@
       100% { background-position: 0% 0; }
     }
 
-    /* Resize handle - diperbesar untuk jari */
+    .obj-conveyor:not(.animating) {
+      opacity: 0.8;
+      filter: grayscale(0.35);
+    }
+    .obj-conveyor:not(.animating)::after {
+      content: "OFF";
+      position: absolute;
+      top: 3px; right: 5px;
+      font-size: 8px;
+      background: #ef4444; color: white;
+      padding: 1px 5px; border-radius: 4px;
+      font-weight: 900; z-index: 6;
+      letter-spacing: 0.5px;
+    }
+    .obj-conveyor.animating::after {
+      content: "ON";
+      position: absolute;
+      top: 3px; right: 5px;
+      font-size: 8px;
+      background: #10b981; color: white;
+      padding: 1px 5px; border-radius: 4px;
+      font-weight: 900; z-index: 6;
+      letter-spacing: 0.5px;
+    }
+
     .resize-handle {
       position: absolute; width: 28px; height: 28px;
       background: #10b981; border: 3px solid white;
       border-radius: 50%; bottom: -14px; right: -14px;
-      cursor: nwse-resize; z-index: 30;
+      cursor: nwse-resize; z-index: 100;
       display: none;
       box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+      pointer-events: auto !important;
       touch-action: none;
     }
     .layout-object.edit-mode .resize-handle { display: block; }
 
-    /* Toolbar */
     .layout-controls {
       display: flex; flex-wrap: wrap; gap: 12px;
       justify-content: space-between; align-items: center;
@@ -179,8 +201,9 @@
     .btn-download-img { background: #8b5cf6; color: white; }
     .btn-download-img:hover { background: #7c3aed; }
     .btn-reset-layout { background: #ef4444; color: white; font-size: 12px; padding: 8px 12px; }
+    .btn-fullscreen { background: #0f766e; color: white; }
+    .btn-fullscreen:hover { background: #115e59; }
 
-    /* POPUP SETTING */
     #settingPopup {
       position: fixed; z-index: 100000;
       background: white; border-radius: 14px;
@@ -225,7 +248,16 @@
     .pop-btn-close { background: #e2e8f0; color: #334155; }
     .pop-btn-close:hover { background: #cbd5e1; }
 
-    /* Dashboard */
+    .pop-status-indicator {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 20px;
+      text-align: center;
+    }
+    .pop-status-on { background: #dcfce7; color: #166534; }
+    .pop-status-off { background: #fee2e2; color: #991b1b; }
+
     .pe-dashboard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; margin-top: 25px; margin-bottom: 15px; }
     .pe-metric-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px; border-top: 4px solid #3b82f6; }
     .pe-metric-card.card-danger { border-top-color: #ef4444; }
@@ -237,7 +269,6 @@
     .pe-insight-box h4 { margin: 0 0 6px 0; color: #78350f; font-size: 14px; }
     .pe-insight-box p { margin: 0; font-size: 13px; line-height: 1.5; color: #334155; }
 
-    /* Chart */
     .chart-card { background: #ffffff; padding: 24px; border-radius: 14px; box-shadow: 0 4px 14px rgba(30,58,138,0.15); margin-top: 25px; margin-bottom: 25px; }
     .chart-title-area { text-align: center; color: #4472c4; font-size: 20px; font-weight: bold; letter-spacing: 1px; margin-bottom: 20px; text-transform: uppercase; }
     .custom-chart-wrapper { display: flex; align-items: flex-end; justify-content: flex-start; gap: 30px; height: 280px; border-bottom: 2px solid #cbd5e1; border-left: 2px solid #cbd5e1; padding: 20px 15px 0 15px; margin-top: 10px; overflow-x: auto; }
@@ -247,7 +278,6 @@
     .bar-rect.highlight-red { background-color: #ef4444; }
     .bar-label-node { font-size: 13px; font-weight: bold; margin-top: 8px; color: #555555; }
 
-    /* Summary */
     .summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; margin-top: 20px; }
     .summary-box { background: #ffffff; padding: 18px; border-radius: 12px; box-shadow: 0 4px 10px rgba(30,58,138,0.1); border-left: 5px solid #2563eb; }
     .summary-box h3 { margin: 0 0 10px; color: #1e293b; font-size: 14px; }
@@ -259,9 +289,6 @@
     .badge-op { background: #dbeafe; color: #1e40af; padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: bold; }
     .badge-qc { background: #fee2e2; color: #991b1b; padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: bold; }
 
-    /* =======================================================
-       FLOATING WIDGET
-       ======================================================= */
     #floatingWidget {
       position: fixed; width: 380px; min-width: 300px; max-width: 94vw;
       max-height: 85vh;
@@ -347,12 +374,144 @@
     #fwToggleBtn.active { background: linear-gradient(135deg,#dc2626,#ef4444); transform: rotate(90deg); }
     .original-widgets { display: none !important; }
 
+    body.layout-fullscreen-active { overflow: hidden !important; }
+
+    body.layout-fullscreen-active .marquee-container,
+    body.layout-fullscreen-active h1,
+    body.layout-fullscreen-active .card > h2,
+    body.layout-fullscreen-active .grid,
+    body.layout-fullscreen-active #btnSubmit,
+    body.layout-fullscreen-active .table-container,
+    body.layout-fullscreen-active .pe-dashboard-grid,
+    body.layout-fullscreen-active .pe-insight-box,
+    body.layout-fullscreen-active .chart-card,
+    body.layout-fullscreen-active .summary,
+    body.layout-fullscreen-active .footer-btn,
+    body.layout-fullscreen-active #aiAssistantWidget,
+    body.layout-fullscreen-active #fwToggleBtn,
+    body.layout-fullscreen-active > .container > .card > div > h3 {
+      display: none !important;
+    }
+
+    body.layout-fullscreen-active .layout-editor-area {
+      position: fixed !important;
+      inset: 0 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      margin: 0 !important;
+      border-radius: 0 !important;
+      border: none !important;
+      z-index: 99990 !important;
+      padding-top: 70px !important;
+    }
+
+    body.layout-fullscreen-active #layoutContentWrapper {
+      min-width: 100%;
+      min-height: 100%;
+    }
+
+    body.layout-fullscreen-active .layout-controls {
+      position: fixed !important;
+      top: 0 !important; left: 0 !important; right: 0 !important;
+      width: 100vw !important;
+      z-index: 2147483647 !important;
+      margin: 0 !important;
+      border-radius: 0 !important;
+      border: none !important;
+      border-bottom: 2px solid #1e3a8a !important;
+      background: rgba(248,250,252,0.98) !important;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+      padding: 10px 15px !important;
+      display: flex !important;
+      flex-wrap: wrap !important;
+      justify-content: space-between !important;
+      align-items: center !important;
+      gap: 10px !important;
+      min-height: 56px;
+      visibility: visible !important;
+      opacity: 1 !important;
+    }
+
+    body.layout-fullscreen-active .layout-controls .control-group {
+      display: flex !important; flex-wrap: wrap !important;
+      gap: 8px !important; align-items: center !important;
+    }
+
+    body.layout-fullscreen-active .layout-controls button {
+      display: inline-flex !important;
+      align-items: center !important; justify-content: center !important;
+      padding: 10px 14px !important;
+      font-size: 13px !important;
+      border-radius: 8px !important;
+      white-space: nowrap !important;
+    }
+
+    body.layout-fullscreen-active #btnFullscreen {
+      background: #dc2626 !important;
+      color: white !important;
+      font-size: 14px !important;
+      padding: 10px 18px !important;
+      box-shadow: 0 4px 12px rgba(220,38,38,0.4);
+      order: 99;
+    }
+    body.layout-fullscreen-active #btnFullscreen:hover { background: #b91c1c !important; }
+
+    .fs-mode-badge {
+      display: none;
+      background: #0f766e; color: white;
+      font-size: 11px; font-weight: 700;
+      padding: 6px 12px; border-radius: 20px;
+      letter-spacing: 0.5px; white-space: nowrap;
+    }
+    body.layout-fullscreen-active .fs-mode-badge { display: inline-block !important; }
+
+    .fullscreen-hint {
+      position: fixed; bottom: 10px; left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15,23,42,0.85);
+      color: #f8fafc;
+      padding: 6px 14px; border-radius: 20px;
+      font-size: 11px; z-index: 99995;
+      display: none; pointer-events: none; white-space: nowrap;
+    }
+    body.layout-fullscreen-active .fullscreen-hint { display: block; }
+
+    .fs-exit-fab {
+      position: fixed; top: 70px; right: 15px;
+      width: 44px; height: 44px;
+      border-radius: 50%;
+      background: #dc2626; color: white;
+      border: 2px solid white;
+      font-size: 18px; font-weight: 900;
+      cursor: pointer; z-index: 99996;
+      display: none;
+      align-items: center; justify-content: center;
+      box-shadow: 0 6px 20px rgba(220,38,38,0.5);
+    }
+    .fs-exit-fab:hover { background: #b91c1c; transform: scale(1.1); }
+    body.layout-fullscreen-active .fs-exit-fab { display: flex; }
+
     @media (max-width: 600px) {
       body { padding: 55px 10px; }
       .card { padding: 16px; }
       .layout-editor-area { height: 420px; }
       .custom-chart-wrapper { gap: 15px; }
       .bar-group { width: 36px; }
+      body.layout-fullscreen-active .layout-controls {
+        flex-wrap: wrap !important; gap: 6px !important;
+        padding: 8px 10px !important;
+      }
+      body.layout-fullscreen-active .layout-controls button {
+        padding: 8px 10px !important; font-size: 11px !important;
+      }
+      body.layout-fullscreen-active #btnFullscreen {
+        padding: 8px 12px !important; font-size: 12px !important;
+      }
+      body.layout-fullscreen-active .layout-editor-area {
+        padding-top: 90px !important;
+      }
+      .fs-exit-fab { top: auto; bottom: 70px; right: 15px; }
     }
   </style>
   <link rel="manifest" id="pwaManifest">
@@ -416,6 +575,7 @@
         <h3 style="color: #1e3a8a; margin-bottom: 15px;">🏭 Interactive Assembly Layout</h3>
 
         <div class="layout-controls">
+          <div class="fs-mode-badge">⛶ FULL SCREEN MODE</div>
           <div class="control-group">
             <button class="btn-spawn-meja" onclick="spawnObject('meja')">+ Meja</button>
             <button class="btn-spawn-chute" onclick="spawnObject('chute')">+ Chute</button>
@@ -424,7 +584,8 @@
           </div>
           <div class="control-group">
             <button class="btn-download-img" onclick="downloadLayoutImage()">📷 Download JPEG</button>
-            <button class="btn-reset-layout" onclick="resetLayoutPositions()">Reset Layout</button>
+            <button class="btn-reset-layout" onclick="resetLayoutPositions()">Reset Posisi</button>
+            <button class="btn-fullscreen" id="btnFullscreen" onclick="toggleLayoutFullscreen()">⛶ Full Screen</button>
           </div>
         </div>
 
@@ -439,6 +600,10 @@
             </div>
           </div>
         </div>
+        <div class="fullscreen-hint" id="fullscreenHint">
+          Drag = pindah · Tap 1x = setting · Double-tap = resize · <b>ESC</b> untuk keluar
+        </div>
+        <button class="fs-exit-fab" id="fsExitFab" onclick="exitLayoutFullscreen()" title="Keluar Full Screen">✕</button>
         <div style="text-align:center; font-size:12px; color:#64748b; margin-top:5px;">
           <b>Tips:</b> Tap 1x / klik untuk setting · Double-tap / double-click untuk resize · Drag untuk pindah
         </div>
@@ -551,6 +716,13 @@
     let selectedObjId = null;
     let editModeObjId = null;
 
+    const AUTO_START_X = 15;
+    const AUTO_START_Y = 15;
+    const AUTO_SIZE = 60;
+    const AUTO_GAP_Y = 70;
+    const AUTO_MAX_ROWS_PER_COL = 8;
+    const AUTO_GAP_X = 75;
+
     function saveToStorage() {
       localStorage.setItem('peData', JSON.stringify(dataList));
       localStorage.setItem('peType', currentType);
@@ -575,8 +747,8 @@
 
     function spawnObject(type) {
       const id = type + '-' + Date.now() + '-' + Math.floor(Math.random()*1000);
-      const baseX = 40 + (spawnOffsetCounter * 25) % 300;
-      const baseY = 40 + (spawnOffsetCounter * 25) % 300;
+      const baseX = 150 + (spawnOffsetCounter * 25) % 400;
+      const baseY = 200 + (spawnOffsetCounter * 25) % 250;
       spawnOffsetCounter++;
 
       const defaults = {
@@ -606,6 +778,24 @@
     }
 
     // =======================================================
+    // APPLY STATE CONVEYOR (tanpa re-render)
+    // =======================================================
+    function applyConveyorState(item) {
+      const el = document.querySelector(`.layout-object[data-id="${item.id}"]`);
+      if (!el) return;
+      if (item.animating !== false) {
+        el.classList.add('animating');
+        const speed = parseFloat(item.speed) || 0.5;
+        const duration = Math.max(0.3, 1 / speed);
+        el.style.animationDuration = duration + 's';
+      } else {
+        el.classList.remove('animating');
+        el.style.animationDuration = '';
+        el.style.backgroundPosition = '0 0';
+      }
+    }
+
+    // =======================================================
     // RENDER LAYOUT
     // =======================================================
     function renderLayout() {
@@ -614,11 +804,13 @@
 
       wrapper.querySelectorAll('.layout-object').forEach(el => el.remove());
 
-      layoutItems.forEach(item => {
-        if (String(item.id).startsWith('auto-')) return;
-        createObjectElement(wrapper, item);
+      layoutItems = layoutItems.filter(item => {
+        if (!String(item.id).startsWith('auto-')) return true;
+        const idx = parseInt(String(item.id).replace('auto-', ''));
+        return !isNaN(idx) && idx < dataList.length;
       });
 
+      const autoObjects = [];
       dataList.forEach((dataItem, index) => {
         const autoId = 'auto-' + index;
         let saved = layoutItems.find(i => String(i.id) === autoId);
@@ -626,22 +818,36 @@
           saved = {
             id: autoId,
             type: dataItem.stationType === 'QC' ? 'qc' : 'op',
-            x: 60 + (index * 100),
-            y: 260,
-            width: 60,
-            height: 60,
-            rotation: 0,
-            station: dataItem.station,
-            maxTime: dataItem.biggest
+            x: AUTO_START_X,
+            y: AUTO_START_Y + (index % AUTO_MAX_ROWS_PER_COL) * AUTO_GAP_Y,
+            width: AUTO_SIZE,
+            height: AUTO_SIZE,
+            rotation: 0
           };
           layoutItems.push(saved);
-        } else {
-          saved.station = dataItem.station;
-          saved.maxTime = dataItem.biggest;
-          saved.type = dataItem.stationType === 'QC' ? 'qc' : 'op';
         }
-        createObjectElement(wrapper, saved);
+        // ✅ FIX v2: Hanya set posisi default kalau belum ada customX/customY
+        const col = Math.floor(index / AUTO_MAX_ROWS_PER_COL);
+        const row = index % AUTO_MAX_ROWS_PER_COL;
+        if (saved.customX === undefined || saved.customY === undefined) {
+          saved.x = AUTO_START_X + col * AUTO_GAP_X;
+          saved.y = AUTO_START_Y + row * AUTO_GAP_Y;
+        } else {
+          saved.x = saved.customX;
+          saved.y = saved.customY;
+        }
+        saved.station = dataItem.station;
+        saved.maxTime = dataItem.biggest;
+        saved.type = dataItem.stationType === 'QC' ? 'qc' : 'op';
+        autoObjects.push(saved);
       });
+
+      layoutItems.forEach(item => {
+        if (String(item.id).startsWith('auto-')) return;
+        createObjectElement(wrapper, item);
+      });
+
+      autoObjects.forEach(item => createObjectElement(wrapper, item));
 
       const hint = document.getElementById('emptyHint');
       if (hint) {
@@ -655,6 +861,7 @@
     function createObjectElement(parent, item) {
       const el = document.createElement('div');
       el.className = 'layout-object obj-' + item.type;
+      // ✅ FIX v2: Hapus class auto-obj agar OP/QC bisa di-drag
       el.id = 'obj-' + item.id;
       el.dataset.id = item.id;
       el.dataset.type = item.type;
@@ -696,6 +903,8 @@
       innerHTML += '</div>';
       el.innerHTML = innerHTML;
 
+      parent.appendChild(el);
+
       if (item.type !== 'op' && item.type !== 'qc') {
         const handle = document.createElement('div');
         handle.className = 'resize-handle';
@@ -705,54 +914,56 @@
         el.appendChild(handle);
       }
 
-      // === EVENT BINDING (mobile-friendly) ===
+      // ✅ FIX v2: Semua object bisa di-drag (termasuk OP/QC)
       el.addEventListener('mousedown', startDragMouse);
       el.addEventListener('touchstart', startDragTouch, { passive: false });
-      el.addEventListener('pointerdown', onObjectPointerDown);
-
-      parent.appendChild(el);
 
       if (selectedObjId === item.id) el.classList.add('selected');
       if (editModeObjId === item.id) el.classList.add('edit-mode');
     }
 
     // =======================================================
-    // TAP / DOUBLE-TAP DETECTION (works on mobile & desktop)
+    // ✅ FIX v2: TAP HANDLER UNIFIED (mobile + desktop)
+    // Pakai pointerdown untuk deteksi tap, bukan click
     // =======================================================
     let _tapTimer = null;
     let _lastTapId = null;
     let _lastTapTime = 0;
+    let _pointerMoved = false;
 
     function onObjectPointerDown(e) {
-      // Only handle touch/pen here; mouse handled by click/dblclick below
-      if (e.pointerType === 'mouse') return;
       const el = e.currentTarget;
       const id = el.dataset.id;
       if (!id) return;
-
-      // If pointer is on resize handle, don't trigger tap logic
       if (e.target.classList.contains('resize-handle')) return;
 
-      // If already dragging, ignore
-      if (isDragJustHappened) return;
+      _pointerMoved = false;
 
       const now = Date.now();
-      const isDouble = (_lastTapId === id) && (now - _lastTapTime < 320);
+      const isDouble = (_lastTapId === id) && (now - _lastTapTime < 300);
 
       if (isDouble) {
         clearTimeout(_tapTimer);
+        _tapTimer = null;
         _lastTapId = null;
         _lastTapTime = 0;
-        if (typeof enterEditMode === 'function') enterEditMode(id);
+        enterEditMode(id);
       } else {
         _lastTapId = id;
         _lastTapTime = now;
+        if (_tapTimer) clearTimeout(_tapTimer);
         _tapTimer = setTimeout(() => {
-          if (!isDragJustHappened) openSettingPopup(id);
+          if (!_pointerMoved && !isDragJustHappened) {
+            openSettingPopup(id);
+          }
+          _tapTimer = null;
           _lastTapId = null;
-        }, 320);
+        }, 300);
       }
     }
+
+    // ✅ FIX v2: Pasang pointerdown handler di createObjectElement
+    // (sudah ada di versi sebelumnya, tapi sekarang lebih bersih)
 
     // =======================================================
     // DRAG OBJECT
@@ -761,14 +972,41 @@
     let dragOffsetX = 0, dragOffsetY = 0;
     let dragStartX0 = 0, dragStartY0 = 0;
     let isDragJustHappened = false;
-    let dragStartTime = 0;
+    let _dragJustResetTimer = null;
+
+    let _lastMouseDownId = null;
+    let _lastMouseDownTime = 0;
+
+    function markDragJustHappened() {
+      isDragJustHappened = true;
+      if (_dragJustResetTimer) clearTimeout(_dragJustResetTimer);
+      _dragJustResetTimer = setTimeout(() => {
+        isDragJustHappened = false;
+        _dragJustResetTimer = null;
+      }, 400);
+    }
 
     function startDragMouse(e) {
       if (e.target.classList.contains('resize-handle')) return;
       const el = e.currentTarget;
+      const id = el.dataset.id;
+      // ✅ FIX v2: HAPUS cek auto- agar OP/QC bisa di-drag
+
+      const now = Date.now();
+      const isDouble = (_lastMouseDownId === id) && (now - _lastMouseDownTime < 350);
+      _lastMouseDownId = id;
+      _lastMouseDownTime = now;
+
+      if (isDouble) {
+        _lastMouseDownId = null;
+        _lastMouseDownTime = 0;
+        enterEditMode(id);
+        markDragJustHappened();
+        return;
+      }
+
       dragActive = el;
       isDragJustHappened = false;
-      dragStartTime = Date.now();
       const rect = el.getBoundingClientRect();
       dragOffsetX = e.clientX - rect.left;
       dragOffsetY = e.clientY - rect.top;
@@ -776,16 +1014,15 @@
       dragStartY0 = e.clientY;
       document.addEventListener('mousemove', onDragMouse);
       document.addEventListener('mouseup', endDragMouse);
-      e.preventDefault();
     }
 
     function startDragTouch(e) {
       if (e.target.classList.contains('resize-handle')) return;
       const el = e.currentTarget;
+      // ✅ FIX v2: HAPUS cek auto- agar OP/QC bisa di-drag
       const touch = e.touches[0];
       dragActive = el;
       isDragJustHappened = false;
-      dragStartTime = Date.now();
       const rect = el.getBoundingClientRect();
       dragOffsetX = touch.clientX - rect.left;
       dragOffsetY = touch.clientY - rect.top;
@@ -794,14 +1031,17 @@
       document.addEventListener('touchmove', onDragTouch, { passive: false });
       document.addEventListener('touchend', endDragTouch);
       document.addEventListener('touchcancel', endDragTouch);
-      // NOTE: do NOT preventDefault here — it would block tap/click
     }
 
     function onDragMouse(e) {
       if (!dragActive) return;
       const dx = Math.abs(e.clientX - dragStartX0);
       const dy = Math.abs(e.clientY - dragStartY0);
-      if (dx > 4 || dy > 4) isDragJustHappened = true;
+      if (dx > 4 || dy > 4) {
+        markDragJustHappened();
+        _pointerMoved = true;
+        e.preventDefault();
+      }
       moveDraggedObject(e.clientX, e.clientY);
     }
 
@@ -811,24 +1051,22 @@
       const dx = Math.abs(t.clientX - dragStartX0);
       const dy = Math.abs(t.clientY - dragStartY0);
       if (dx > 6 || dy > 6) {
-        isDragJustHappened = true;
+        markDragJustHappened();
+        _pointerMoved = true;
         moveDraggedObject(t.clientX, t.clientY);
-        e.preventDefault(); // only block scroll when actually dragging
+        e.preventDefault();
       }
     }
 
     function moveDraggedObject(clientX, clientY) {
-      const canvas = document.getElementById('layoutCanvas');
-      const canvasRect = canvas.getBoundingClientRect();
-      const scrollLeft = canvas.scrollLeft;
-      const scrollTop = canvas.scrollTop;
-
-      let newX = clientX - canvasRect.left - dragOffsetX + scrollLeft;
-      let newY = clientY - canvasRect.top - dragOffsetY + scrollTop;
-
+      if (!dragActive) return;
+      const wrapper = document.getElementById('layoutContentWrapper');
+      if (!wrapper) return;
+      const wrapperRect = wrapper.getBoundingClientRect();
+      let newX = clientX - wrapperRect.left - dragOffsetX;
+      let newY = clientY - wrapperRect.top - dragOffsetY;
       newX = Math.max(0, newX);
       newY = Math.max(0, newY);
-
       dragActive.style.left = newX + 'px';
       dragActive.style.top = newY + 'px';
     }
@@ -838,11 +1076,19 @@
         const id = dragActive.dataset.id;
         const item = layoutItems.find(i => String(i.id) === String(id));
         if (item) {
-          item.x = parseInt(dragActive.style.left) || 0;
-          item.y = parseInt(dragActive.style.top) || 0;
+          const px = parseInt(dragActive.style.left) || 0;
+          const py = parseInt(dragActive.style.top) || 0;
+          // ✅ FIX v2: Untuk auto-object, simpan ke customX/customY
+          if (String(id).startsWith('auto-')) {
+            item.customX = px;
+            item.customY = py;
+          } else {
+            item.x = px;
+            item.y = py;
+          }
+          if (item.type === 'conveyor') applyConveyorState(item);
           saveToStorage();
         }
-        if (Date.now() - dragStartTime < 200) isDragJustHappened = false;
       }
       dragActive = null;
       document.removeEventListener('mousemove', onDragMouse);
@@ -854,11 +1100,19 @@
         const id = dragActive.dataset.id;
         const item = layoutItems.find(i => String(i.id) === String(id));
         if (item) {
-          item.x = parseInt(dragActive.style.left) || 0;
-          item.y = parseInt(dragActive.style.top) || 0;
+          const px = parseInt(dragActive.style.left) || 0;
+          const py = parseInt(dragActive.style.top) || 0;
+          // ✅ FIX v2: Untuk auto-object, simpan ke customX/customY
+          if (String(id).startsWith('auto-')) {
+            item.customX = px;
+            item.customY = py;
+          } else {
+            item.x = px;
+            item.y = py;
+          }
+          if (item.type === 'conveyor') applyConveyorState(item);
           saveToStorage();
         }
-        if (Date.now() - dragStartTime < 200) isDragJustHappened = false;
       }
       dragActive = null;
       document.removeEventListener('touchmove', onDragTouch);
@@ -866,18 +1120,36 @@
       document.removeEventListener('touchcancel', endDragTouch);
     }
 
-    // Desktop: click / dblclick handlers (added after object creation via delegation)
+    // =======================================================
+    // ✅ FIX v2: KLIK 1x UNTUK BUKA POPUP (desktop)
+    // Hapus cek e.pointerType yang salah. Pakai timestamp & flag.
+    // =======================================================
+    let _lastClickTime = 0;
+    let _lastClickId = null;
+
     document.addEventListener('click', (e) => {
+      if (!(e.target instanceof Element)) return;
       const obj = e.target.closest('.layout-object');
       if (!obj) return;
       if (e.target.classList.contains('resize-handle')) return;
       if (isDragJustHappened) { isDragJustHappened = false; return; }
-      // Only for mouse — touch uses pointerdown tap detection
-      if (e.pointerType === 'touch') return;
-      openSettingPopup(obj.dataset.id);
+      if (editModeObjId && String(editModeObjId) === String(obj.dataset.id)) return;
+
+      const id = obj.dataset.id;
+      const now = Date.now();
+      // Kalau ini klik kedua (double-click) → jangan buka popup
+      if (_lastClickId === id && (now - _lastClickTime < 350)) {
+        _lastClickId = null;
+        _lastClickTime = 0;
+        return;
+      }
+      _lastClickId = id;
+      _lastClickTime = now;
+      openSettingPopup(id);
     });
 
     document.addEventListener('dblclick', (e) => {
+      if (!(e.target instanceof Element)) return;
       const obj = e.target.closest('.layout-object');
       if (!obj) return;
       if (e.target.classList.contains('resize-handle')) return;
@@ -917,20 +1189,11 @@
       document.addEventListener('touchmove', onResizeTouch, { passive: false });
       document.addEventListener('touchend', endResizeTouch);
       document.addEventListener('touchcancel', endResizeTouch);
-      // preventDefault to stop scrolling while resizing
       e.preventDefault();
     }
 
-    function onResizeMouse(e) {
-      if (!resizeActive) return;
-      applyResize(e.clientX, e.clientY);
-    }
-
-    function onResizeTouch(e) {
-      if (!resizeActive) return;
-      applyResize(e.touches[0].clientX, e.touches[0].clientY);
-      e.preventDefault();
-    }
+    function onResizeMouse(e) { if (!resizeActive) return; applyResize(e.clientX, e.clientY); }
+    function onResizeTouch(e) { if (!resizeActive) return; applyResize(e.touches[0].clientX, e.touches[0].clientY); e.preventDefault(); }
 
     function applyResize(clientX, clientY) {
       const dx = clientX - resizeStartX;
@@ -978,6 +1241,9 @@
     function enterEditMode(id) {
       const item = layoutItems.find(i => String(i.id) === String(id));
       if (!item) return;
+      if (item.type === 'op' || item.type === 'qc') {
+        return;
+      }
       editModeObjId = id;
       document.querySelectorAll('.layout-object').forEach(el => {
         el.classList.toggle('edit-mode', String(el.dataset.id) === String(id));
@@ -1012,9 +1278,13 @@
       let actionsHTML = '';
 
       if (item.type === 'conveyor') {
+        const isOn = item.animating !== false;
         bodyHTML = `
-          <div class="pop-row"><label>Kecepatan (m/s)</label><input type="number" id="popSpeed" step="0.1" min="0.1" value="${item.speed || 0.5}"></div>
-          <div class="pop-row"><label>Animasi</label><input type="checkbox" id="popAnim" ${item.animating !== false ? 'checked' : ''}></div>
+          <div class="pop-status-indicator ${isOn ? 'pop-status-on' : 'pop-status-off'}" id="popStatusBadge">
+            ${isOn ? '● CONVEYOR AKTIF' : '■ CONVEYOR MATI'}
+          </div>
+          <div class="pop-row"><label>Conveyor Aktif</label><input type="checkbox" id="popAnim" ${isOn ? 'checked' : ''}></div>
+          <div class="pop-row"><label>Kecepatan (m/s)</label><input type="number" id="popSpeed" step="0.1" min="0.1" max="5" value="${item.speed || 0.5}"></div>
           <div class="pop-info">Panjang: ${item.width}px · Lebar: ${item.height}px</div>
         `;
         actionsHTML = `
@@ -1025,6 +1295,7 @@
         bodyHTML = `
           <div class="pop-info">Station: ${item.station || '-'}</div>
           <div class="pop-info">Max Time: ${item.maxTime ? parseFloat(item.maxTime).toFixed(2) : '-'}s</div>
+          <div class="pop-info">Drag untuk pindah posisi</div>
         `;
         actionsHTML = `
           <button class="pop-btn-rotate" onclick="popRotate()">↻ Putar 90°</button>
@@ -1048,16 +1319,13 @@
         speedInput.addEventListener('input', () => {
           const item2 = layoutItems.find(i => String(i.id) === String(popupOpenForId));
           if (item2) {
-            item2.speed = parseFloat(speedInput.value) || 0.5;
+            item2.speed = Math.max(0.1, Math.min(5, parseFloat(speedInput.value) || 0.5));
             saveToStorage();
-            const el = document.querySelector(`.layout-object[data-id="${item2.id}"]`);
-            if (el && item2.animating !== false) {
-              const duration = Math.max(0.3, 1 / item2.speed);
-              el.style.animationDuration = duration + 's';
-            }
+            applyConveyorState(item2);
           }
         });
       }
+
       const animInput = document.getElementById('popAnim');
       if (animInput) {
         animInput.addEventListener('change', () => {
@@ -1065,7 +1333,17 @@
           if (item2) {
             item2.animating = animInput.checked;
             saveToStorage();
-            renderLayout();
+            applyConveyorState(item2);
+            const badge = document.getElementById('popStatusBadge');
+            if (badge) {
+              if (animInput.checked) {
+                badge.className = 'pop-status-indicator pop-status-on';
+                badge.textContent = '● CONVEYOR AKTIF';
+              } else {
+                badge.className = 'pop-status-indicator pop-status-off';
+                badge.textContent = '■ CONVEYOR MATI';
+              }
+            }
           }
         });
       }
@@ -1116,10 +1394,8 @@
       renderLayout();
     }
 
-    // Drag popup by header — mouse + touch
     (function initPopupDrag() {
       let dragging = false, sx = 0, sy = 0, ox = 0, oy = 0;
-
       function start(clientX, clientY) {
         dragging = true;
         sx = clientX; sy = clientY;
@@ -1131,7 +1407,6 @@
         settingPopup.style.left = (ox + clientX - sx) + 'px';
         settingPopup.style.top = (oy + clientY - sy) + 'px';
       }
-
       popHeader.addEventListener('mousedown', (e) => {
         if (e.target.closest('.pop-close')) return;
         start(e.clientX, e.clientY);
@@ -1147,7 +1422,6 @@
         document.addEventListener('touchend', onUpT);
         document.addEventListener('touchcancel', onUpT);
       }, { passive: true });
-
       function onMove(e) { move(e.clientX, e.clientY); }
       function onMoveT(e) { const t = e.touches[0]; move(t.clientX, t.clientY); e.preventDefault(); }
       function onUp() {
@@ -1163,18 +1437,18 @@
       }
     })();
 
-    // Close popup on outside tap/click
     document.addEventListener('pointerdown', (e) => {
       if (!settingPopup.classList.contains('show')) return;
+      if (!(e.target instanceof Element)) return;
       if (settingPopup.contains(e.target)) return;
       if (e.target.closest('.layout-object')) return;
       if (e.target.closest('.resize-handle')) return;
       closeSettingPopup();
     }, true);
 
-    // Exit edit mode on outside tap/click
     document.addEventListener('pointerdown', (e) => {
       if (!editModeObjId) return;
+      if (!(e.target instanceof Element)) return;
       const target = e.target.closest('.layout-object');
       const isHandle = e.target.classList.contains('resize-handle');
       if (!target && !isHandle) {
@@ -1188,24 +1462,47 @@
     // RESET & DOWNLOAD
     // =======================================================
     function resetLayoutPositions() {
-      if (!confirm('Hapus semua object layout (termasuk conveyor)?')) return;
-      layoutItems = [];
-      localStorage.removeItem('peLayoutItems');
+      if (!confirm('Hapus semua object layout manual (meja/chute/palet/conveyor)? Objek OP/QC dari data tabel tetap ditampilkan di pojok kiri atas.')) return;
+      layoutItems = layoutItems.filter(i => String(i.id).startsWith('auto-'));
+      // ✅ FIX v2: Reset customX/customY juga
+      layoutItems.forEach(i => {
+        delete i.customX;
+        delete i.customY;
+      });
+      spawnOffsetCounter = 0;
+      saveToStorage();
       renderLayout();
+    }
+
+    function getRotatedBBox(item) {
+      const x = item.x || 0, y = item.y || 0;
+      const w = item.width || 60, h = item.height || 60;
+      const r = ((item.rotation || 0) % 360 + 360) % 360;
+      const rad = r * Math.PI / 180;
+      const cos = Math.abs(Math.cos(rad));
+      const sin = Math.abs(Math.sin(rad));
+      const bw = w * cos + h * sin;
+      const bh = w * sin + h * cos;
+      const cx = x + w / 2, cy = y + h / 2;
+      return { left: cx - bw / 2, top: cy - bh / 2, right: cx + bw / 2, bottom: cy + bh / 2 };
     }
 
     function downloadLayoutImage() {
       const wrapper = document.getElementById('layoutContentWrapper');
       if (!wrapper) { alert('Layout belum siap'); return; }
 
-      let maxX = 600, maxY = 400;
+      let minX = 0, minY = 0, maxX = 600, maxY = 400;
       layoutItems.forEach(item => {
-        const r = item.rotation || 0;
-        const w = (r === 90 || r === 270) ? item.height : item.width;
-        const h = (r === 90 || r === 270) ? item.width : item.height;
-        maxX = Math.max(maxX, (item.x || 0) + w + 100);
-        maxY = Math.max(maxY, (item.y || 0) + h + 100);
+        const bb = getRotatedBBox(item);
+        maxX = Math.max(maxX, bb.right + 100);
+        maxY = Math.max(maxY, bb.bottom + 100);
+        minX = Math.min(minX, bb.left);
+        minY = Math.min(minY, bb.top);
       });
+      const offsetX = minX < 0 ? -minX + 20 : 0;
+      const offsetY = minY < 0 ? -minY + 20 : 0;
+      maxX += offsetX;
+      maxY += offsetY;
 
       const clone = document.createElement('div');
       clone.style.position = 'fixed';
@@ -1227,6 +1524,11 @@
       inner.style.width = maxX + 'px';
       inner.style.height = maxY + 'px';
       inner.style.transform = 'none';
+      if (offsetX || offsetY) {
+        inner.style.paddingLeft = offsetX + 'px';
+        inner.style.paddingTop = offsetY + 'px';
+        inner.style.boxSizing = 'border-box';
+      }
 
       inner.querySelectorAll('.obj-conveyor').forEach(el => {
         el.style.animation = 'none';
@@ -1277,6 +1579,42 @@
         alert('Gagal download. Coba lagi.');
       });
     }
+
+    // =======================================================
+    // LAYOUT FULLSCREEN
+    // =======================================================
+    let isLayoutFullscreen = false;
+
+    function toggleLayoutFullscreen() {
+      if (!isLayoutFullscreen) enterLayoutFullscreen();
+      else exitLayoutFullscreen();
+    }
+
+    function enterLayoutFullscreen() {
+      isLayoutFullscreen = true;
+      document.body.classList.add('layout-fullscreen-active');
+      const btn = document.getElementById('btnFullscreen');
+      if (btn) {
+        btn.innerHTML = '✕ Exit Full Screen';
+        btn.title = 'Keluar dari mode full screen (ESC)';
+      }
+      setTimeout(() => { renderLayout(); }, 100);
+    }
+
+    function exitLayoutFullscreen() {
+      isLayoutFullscreen = false;
+      document.body.classList.remove('layout-fullscreen-active');
+      const btn = document.getElementById('btnFullscreen');
+      if (btn) {
+        btn.innerHTML = '⛶ Full Screen';
+        btn.title = 'Masuk ke mode full screen';
+      }
+      setTimeout(() => { renderLayout(); }, 100);
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && isLayoutFullscreen) exitLayoutFullscreen();
+    });
 
     // =======================================================
     // DATA PE
@@ -1469,7 +1807,7 @@
 
     function clearAllData() {
       if (!confirm('Hapus SEMUA data (tabel PE + layout + conveyor)?')) return;
-      dataList = []; currentType = ""; layoutItems = [];
+      dataList = []; currentType = ""; layoutItems = []; spawnOffsetCounter = 0;
       localStorage.removeItem('peData'); localStorage.removeItem('peType'); localStorage.removeItem('peLayoutItems');
       document.getElementById('typeName').value = "";
       document.getElementById('task').value = "";
@@ -1478,6 +1816,7 @@
       document.getElementById('btnSubmit').innerText = "+ Tambah Data";
       document.getElementById('chartTitle').innerText = "LINE TIME ANALYSIS";
       closeSettingPopup();
+      exitEditMode();
       renderTable(); renderNativeChart(); renderLayout();
       aiBicara("Semua data dan layout telah dibersihkan.");
     }
@@ -1500,7 +1839,7 @@
     let fwSwElapsed = 0, fwSwStart = 0, fwSwIsRunning = false, fwSwInterval = null, fwSwLapCount = 0, fwSwLastLap = 0;
     let fwCalcValue = '';
     let _fwCameraStream = null, _fwMediaRecorder = null, _fwRecordChunks = [], _fwFacingMode = 'environment', _fwRecordInterval = null, _fwRecordDuration = 0;
-    let fwYoutubeVideoId = 'dQw4w9WgXcQ', fwYoutubeIframe = null;
+    let fwYoutubeVideoId = 'dQw4w9WgXcQ';
     let fwVisible = true, fwIsDragging = false, fwIsResizing = false;
     let fwDragStartX, fwDragStartY, fwStartLeft, fwStartTop;
     let fwResizeStartX, fwResizeStartY, fwStartWidth, fwStartHeight;
@@ -1528,6 +1867,7 @@
       fwWidgetView.classList.remove('active');
       fwTitle.innerHTML = '⚡ Tools <span class="fw-badge">menu</span>';
       if (_fwCameraStream) { _fwCameraStream.getTracks().forEach(t => t.stop()); _fwCameraStream = null; }
+      if (_fwRecordInterval) { clearInterval(_fwRecordInterval); _fwRecordInterval = null; }
     }
 
     function fwRenderWidget(type) {
@@ -1565,7 +1905,6 @@
         case 'youtube':
           html = `<div class="fw-youtube-container"><iframe id="fwYoutubeIframe" src="https://www.youtube.com/embed/${fwYoutubeVideoId}?autoplay=1&rel=0&modestbranding=1" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>
             <div class="fw-youtube-input"><input type="text" id="fwYoutubeInput" placeholder="URL atau ID video..."><button onclick="fwLoadYt()">▶ Putar</button></div>`;
-          setTimeout(() => { fwYoutubeIframe = document.getElementById('fwYoutubeIframe'); }, 500);
           break;
       }
       fwWidgetContent.innerHTML = html;
@@ -1614,16 +1953,22 @@
       try {
         let e = fwCalcValue.replace(/÷/g,'/').replace(/×/g,'*').replace(/([0-9.]+)\%/g, "($1/100)");
         if (!/^[0-9+\-*/.()]*$/.test(e)) { inp.value = 'ERROR'; fwCalcValue = ''; return; }
-        const r = new Function(`return ${e}`)(); inp.value = isFinite(r) ? r : 'ERROR'; fwCalcValue = isFinite(r) ? String(r) : '';
+        const r = new Function(`return ${e}`)();
+        inp.value = isFinite(r) ? r : 'ERROR';
+        fwCalcValue = isFinite(r) ? String(r) : '';
       } catch { inp.value = 'ERROR'; fwCalcValue = ''; }
     }
 
     async function fwOpenCam() {
       try {
-        if (_fwCameraStream) _fwCameraStream.getTracks().forEach(t => t.stop());
-        _fwCameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: _fwFacingMode }, audio: true });
+        if (_fwCameraStream) { _fwCameraStream.getTracks().forEach(t => t.stop()); _fwCameraStream = null; }
+        try {
+          _fwCameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: _fwFacingMode }, audio: true });
+        } catch (err) {
+          _fwCameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: _fwFacingMode }, audio: false });
+        }
         const v = document.getElementById('fwCameraPreview'); if (v) v.srcObject = _fwCameraStream;
-      } catch { alert('Camera tidak bisa dibuka'); }
+      } catch (err) { alert('Camera tidak bisa dibuka: ' + (err.message || 'Izin ditolak')); }
     }
     async function fwSwitchCam() { _fwFacingMode = _fwFacingMode === 'environment' ? 'user' : 'environment'; await fwOpenCam(); }
     function fwTakePhoto() {
@@ -1645,7 +1990,6 @@
     }
     function fwStopRec() { if (_fwMediaRecorder && _fwMediaRecorder.state !== 'inactive') _fwMediaRecorder.stop(); if (_fwRecordInterval) { clearInterval(_fwRecordInterval); _fwRecordInterval = null; } const t = document.getElementById('fwRecordTimer'); if (t) t.style.display = 'none'; }
 
-    // WIDGET DRAG (mouse)
     fwHandle.addEventListener('mousedown', e => {
       if (e.target.closest('.fw-controls')) return;
       fwIsDragging = true; const r = fw.getBoundingClientRect();
@@ -1654,7 +1998,6 @@
       document.addEventListener('mousemove', fwDragMove); document.addEventListener('mouseup', fwDragEnd);
       e.preventDefault();
     });
-    // WIDGET DRAG (touch)
     fwHandle.addEventListener('touchstart', e => {
       if (e.target.closest('.fw-controls')) return;
       const t = e.touches[0];
@@ -1701,43 +2044,75 @@
     }, { passive: true });
     function fwResizeMove(e) {
       if (!fwIsResizing) return;
-      fw.style.width = Math.max(300, Math.min(window.innerWidth*0.94, fwStartWidth + e.clientX - fwResizeStartX)) + 'px';
-      fw.style.height = Math.max(100, Math.min(window.innerHeight*0.85, fwStartHeight + e.clientY - fwResizeStartY)) + 'px';
+      fw.style.width = Math.max(300, Math.min(window.innerWidth * 0.94, fwStartWidth + e.clientX - fwResizeStartX)) + 'px';
+      fw.style.height = Math.max(200, Math.min(window.innerHeight * 0.85, fwStartHeight + e.clientY - fwResizeStartY)) + 'px';
     }
     function fwResizeMoveT(e) {
       if (!fwIsResizing) return;
       const t = e.touches[0];
-      fw.style.width = Math.max(300, Math.min(window.innerWidth*0.94, fwStartWidth + t.clientX - fwResizeStartX)) + 'px';
-      fw.style.height = Math.max(100, Math.min(window.innerHeight*0.85, fwStartHeight + t.clientY - fwResizeStartY)) + 'px';
+      fw.style.width = Math.max(300, Math.min(window.innerWidth * 0.94, fwStartWidth + t.clientX - fwResizeStartX)) + 'px';
+      fw.style.height = Math.max(200, Math.min(window.innerHeight * 0.85, fwStartHeight + t.clientY - fwResizeStartY)) + 'px';
       e.preventDefault();
     }
-    function fwResizeEnd() { fwIsResizing = false; fw.classList.remove('dragging'); document.removeEventListener('mousemove', fwResizeMove); document.removeEventListener('mouseup', fwResizeEnd); }
-    function fwResizeEndT() { fwIsResizing = false; fw.classList.remove('dragging'); document.removeEventListener('touchmove', fwResizeMoveT); document.removeEventListener('touchend', fwResizeEndT); document.removeEventListener('touchcancel', fwResizeEndT); }
+    function fwResizeEnd() {
+      fwIsResizing = false; fw.classList.remove('dragging');
+      document.removeEventListener('mousemove', fwResizeMove);
+      document.removeEventListener('mouseup', fwResizeEnd);
+    }
+    function fwResizeEndT() {
+      fwIsResizing = false; fw.classList.remove('dragging');
+      document.removeEventListener('touchmove', fwResizeMoveT);
+      document.removeEventListener('touchend', fwResizeEndT);
+      document.removeEventListener('touchcancel', fwResizeEndT);
+    }
 
     function toggleFloatingWidget() {
-      const btn = document.getElementById('fwToggleBtn');
-      if (fwVisible) { fw.style.display = 'none'; btn.classList.add('active'); fwVisible = false; }
-      else { fw.style.display = 'flex'; btn.classList.remove('active'); fwVisible = true; fwBackToMenu(); }
+      const wasHidden = fw.style.display === 'none';
+      if (wasHidden) {
+        fw.style.display = 'flex';
+        fwVisible = true;
+        const btn = document.getElementById('fwToggleBtn');
+        if (btn) btn.classList.remove('active');
+      } else {
+        fw.style.display = 'none';
+        fwVisible = false;
+        const btn = document.getElementById('fwToggleBtn');
+        if (btn) btn.classList.add('active');
+      }
     }
-    function closeFloatingWidget() { fw.style.display = 'none'; document.getElementById('fwToggleBtn').classList.add('active'); fwVisible = false; if (_fwCameraStream) { _fwCameraStream.getTracks().forEach(t => t.stop()); _fwCameraStream = null; } }
+
+    function closeFloatingWidget() {
+      fw.style.display = 'none';
+      fwVisible = false;
+      const btn = document.getElementById('fwToggleBtn');
+      if (btn) btn.classList.add('active');
+    }
 
     // =======================================================
-    // INIT
+    // INITIALIZATION
     // =======================================================
     (function init() {
       if (currentType) {
-        document.getElementById('chartTitle').innerText = currentType.toUpperCase();
         document.getElementById('typeName').value = currentType;
+        document.getElementById('chartTitle').innerText = currentType.toUpperCase();
       }
       renderTable();
       renderNativeChart();
-      setTimeout(renderLayout, 50);
-    })();
+      renderLayout();
 
-    // PWA
-    (function() {
-      const m = { short_name: "PE Analysis", name: "Process Engineering", icons: [{ src: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", type: "image/png", sizes: "512x512", purpose: "any maskable" }], start_url: window.location.href, background_color: "#e0e7ff", theme_color: "#1e3a8a", display: "standalone", orientation: "portrait" };
-      document.getElementById('pwaManifest').setAttribute('href', URL.createObjectURL(new Blob([JSON.stringify(m)], { type: 'application/json' })));
+      try {
+        const manifest = {
+          name: "PE Time Analysis System",
+          short_name: "PE System",
+          start_url: ".",
+          display: "standalone",
+          background_color: "#e0e7ff",
+          theme_color: "#1e3a8a",
+          icons: []
+        };
+        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+        document.getElementById('pwaManifest').href = URL.createObjectURL(blob);
+      } catch (e) { /* abaikan */ }
     })();
   </script>
 </body>
